@@ -54,7 +54,7 @@ class ExtractionConfig:
     skip_still_images: bool = True  # Skip frozen photos & Ken Burns slideshows (extract real motion video clips only)
 
     # Clip timing & long-shot chunking
-    min_clip_duration: float = 2.0  # Catches punchy 2s singing/intro shots up to 5s cuts
+    min_clip_duration: float = 3.0  # Keep extracted solo clips at least 3 seconds long
     max_clip_duration: float = 5.0  # Cap each exported solo cut at 5s
     samples_per_scene: int = 4  # Frames sampled per candidate window
     min_valid_sample_ratio: float = 0.65  # Fraction of sampled frames that must pass all rules
@@ -79,17 +79,18 @@ class ExtractionConfig:
     custom_broll_topics: list[str] = field(default_factory=list)
     broll_similarity_threshold: float = 0.23  # CLIP cosine similarity threshold (0.20 - 0.34; 0.23 catches driving cars & jet exteriors)
     broll_margin: float = 0.020  # Must beat talking-head/distractor prompts by at least this margin
-    broll_min_duration: float = 1.5  # Catches punchy 1.5s+ car driving / jet showcase cuts
+    broll_min_duration: float = 3.0  # Keep extracted B-roll clips at least 3 seconds long
     broll_max_duration: float = 10.0  # Up to 10s so full action beats (car drives up + exits, jet + exits) stay in 1 clip
     broll_max_chunks_per_scene: int = 4
     merge_broll_sequences: bool = True  # Merge adjacent same-topic B-roll & immediate target-person reveal/exit up to broll_max_duration
     broll_model: str = "ViT-B-32"
     broll_pretrained: str = "openai"
 
-    # Smart post-extraction quality curation, Best-N per source video & still-image removal
-    enable_smart_curation: bool = True  # Group repeated setups, cap best-N per source video & remove still-image slideshows
+    # Smart post-extraction visual-setup curation and scene labeling
+    enable_smart_curation: bool = True  # Limit repeated similar setups & remove still-image slideshows
+    enable_ai_clip_labels: bool = True  # Group clips by visible content after extraction
     max_clips_per_setup: int = 3  # Max best clips per repeated visual setup (e.g. podcast chair)
-    max_clips_per_source: int = 3  # Max best diverse clips per source video per category (podcast, walking, tour; 0 = unlimited)
+    max_clips_per_source: int = 0  # Lifestyle mode never limits distinct scenes by source video
     setup_similarity_threshold: float = 0.86  # CLIP cosine similarity to treat two clips as the same visual setup
 
     # Internal metadata
@@ -139,7 +140,15 @@ class ExtractionConfig:
     def from_dict(cls, data: dict[str, Any]) -> "ExtractionConfig":
         valid_fields = {f.name for f in cls.__dataclass_fields__.values()}
         filtered = {k: v for k, v in data.items() if k in valid_fields}
-        return cls(**filtered)
+        cfg = cls(**filtered)
+        # Migrate saved Lifestyle/queue settings away from the old per-source cap
+        # and enforce the three-second minimum for both solo and B-roll clips.
+        cfg.max_clips_per_source = 0
+        cfg.min_clip_duration = max(3.0, float(cfg.min_clip_duration))
+        cfg.max_clip_duration = max(3.0, float(cfg.max_clip_duration))
+        cfg.broll_min_duration = max(3.0, float(cfg.broll_min_duration))
+        cfg.broll_max_duration = max(3.0, float(cfg.broll_max_duration))
+        return cfg
 
     def save(self, path: Path | None = None) -> None:
         target = path if path is not None else DEFAULT_CONFIG_PATH

@@ -95,6 +95,43 @@ DISTRACTOR_PROMPTS: tuple[str, ...] = (
     "people sitting at a business conference table or office meeting",
 )
 
+# Descriptive groups used for clip-library labels. These labels run after extraction,
+# so they organize footage without changing which shots pass the extractor.
+CLIP_LABEL_PROMPTS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "cars": ("Cars", (
+        "a video frame showing a car, luxury car, sports car, SUV, or classic car",
+        "a car driving on a road or parked at a home or event",
+    )),
+    "mansions": ("Mansions", (
+        "a large luxury mansion or estate exterior, often with a pool or driveway",
+        "an opulent villa or luxury home interior",
+    )),
+    "podcasts": ("Podcasts", (
+        "a seated person speaking into a microphone in a podcast studio",
+        "a podcast interview with a guest seated at a desk wearing headphones",
+    )),
+    "walking": ("Walking", (
+        "a person walking outdoors, on a street, or through a public place",
+        "a person walking through a home or toward a car",
+    )),
+    "bedrooms": ("Bedrooms", (
+        "a bedroom interior with a bed and bedroom furniture",
+        "a luxury master bedroom or hotel suite with a large bed",
+    )),
+    "private_jets": ("Private Jets", (
+        "a private business jet airplane on a runway or outside a hangar",
+        "the interior cabin of a private jet or a person boarding a private jet",
+    )),
+    "yachts": ("Yachts", (
+        "a yacht or luxury boat sailing on the water",
+        "the deck or interior lounge of a luxury yacht",
+    )),
+    "concerts": ("Concerts", (
+        "a musician or rapper performing on a concert stage in front of a crowd",
+        "a live music performance with stage lights and a microphone",
+    )),
+}
+
 
 def topic_slug(label: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "_", label.strip().lower()).strip("_")
@@ -173,6 +210,7 @@ class BrollEngine:
         self._active_topics: list[tuple[str, str, np.ndarray]] = []  # (key, label, [P, D] normed text vecs)
         self._distractor_vecs: Optional[np.ndarray] = None  # [M, D] normed text vecs
         self._topic_signature: Optional[tuple] = None
+        self._clip_label_vecs: Optional[list[tuple[str, str, np.ndarray]]] = None
 
     @property
     def is_loaded(self) -> bool:
@@ -282,6 +320,46 @@ class BrollEngine:
             feats = self._model.encode_image(batch)
             feats = feats / feats.norm(dim=-1, keepdim=True)
         return feats.cpu().numpy().astype(np.float32)
+
+    def classify_content_embeddings(
+        self,
+        image_embeddings: np.ndarray,
+        *,
+        similarity_threshold: float = 0.20,
+        margin_threshold: float = 0.012,
+    ) -> list[Optional[dict[str, float | str]]]:
+        """Return confident semantic clip groups from already-encoded image embeddings."""
+        if image_embeddings.size == 0:
+            return []
+        self.load_model()
+        if self._clip_label_vecs is None:
+            encoded: list[tuple[str, str, np.ndarray]] = []
+            for key, (label, prompts) in CLIP_LABEL_PROMPTS.items():
+                prompt_vecs = self._encode_texts(list(prompts))
+                center = prompt_vecs.mean(axis=0)
+                norm = float(np.linalg.norm(center))
+                if norm > 0:
+                    center = center / norm
+                encoded.append((key, label, center.astype(np.float32)))
+            self._clip_label_vecs = encoded
+
+        scores = np.column_stack([
+            image_embeddings @ text_vec
+            for _, _, text_vec in self._clip_label_vecs
+        ])
+        labels: list[Optional[dict[str, float | str]]] = []
+        for row in scores:
+            order = np.argsort(row)
+            best_idx = int(order[-1])
+            best_score = float(row[best_idx])
+            second_score = float(row[int(order[-2])]) if len(order) > 1 else 0.0
+            margin = best_score - second_score
+            if best_score < similarity_threshold or margin < margin_threshold:
+                labels.append(None)
+                continue
+            key, label, _ = self._clip_label_vecs[best_idx]
+            labels.append({"key": key, "label": label, "score": best_score, "margin": margin})
+        return labels
 
     def quick_check_frame(
         self,

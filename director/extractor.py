@@ -801,22 +801,38 @@ class SoloExtractor:
                         )
                         return new_records
 
-                    min_dur = min(self.cfg.min_clip_duration, self.cfg.broll_min_duration)
-                    max_dur = self.cfg.max_clip_duration if run_solo else self.cfg.broll_max_duration
-                    windows = split_scene_into_windows(
-                        s_start,
-                        s_end,
-                        min_duration=min_dur,
-                        max_duration=max_dur,
-                        trim_edge_margin=self.cfg.trim_edge_margin,
-                    )
+                    # Solo and B-roll use separate windows so a short solo maximum
+                    # (for example 5s) cannot silently cap mansion/car B-roll (10s).
+                    window_targets: dict[tuple[float, float], set[str]] = {}
+                    if run_solo:
+                        for window in split_scene_into_windows(
+                            s_start,
+                            s_end,
+                            min_duration=self.cfg.min_clip_duration,
+                            max_duration=self.cfg.max_clip_duration,
+                            trim_edge_margin=self.cfg.trim_edge_margin,
+                        ):
+                            window_targets.setdefault(window, set()).add("solo")
+                    if run_broll:
+                        for window in split_scene_into_windows(
+                            s_start,
+                            s_end,
+                            min_duration=self.cfg.broll_min_duration,
+                            max_duration=self.cfg.broll_max_duration,
+                            trim_edge_margin=self.cfg.trim_edge_margin,
+                        ):
+                            window_targets.setdefault(window, set()).add("broll")
+                    windows = [
+                        (w_start, w_end, targets)
+                        for (w_start, w_end), targets in window_targets.items()
+                    ]
                     if not windows:
                         continue
 
                     passing_solo: list[WindowEvaluation] = []
                     passing_broll: list[BrollWindowEvaluation] = []
 
-                    for w_start, w_end in windows:
+                    for w_start, w_end, targets in windows:
                         if self._is_cancelled():
                             break
                         frames = sample_window_frames(
@@ -832,12 +848,12 @@ class SoloExtractor:
                         ev: Optional[WindowEvaluation] = None
                         bev: Optional[BrollWindowEvaluation] = None
 
-                        if run_solo and (w_end - w_start) >= self.cfg.min_clip_duration:
+                        if "solo" in targets and (w_end - w_start) >= self.cfg.min_clip_duration:
                             cand_solo = evaluate_solo_frames(frames, w_start, w_end, self.engine, self.cfg)
                             if cand_solo.passed:
                                 ev = cand_solo
 
-                        if run_broll and (w_end - w_start) >= self.cfg.broll_min_duration:
+                        if "broll" in targets and (w_end - w_start) >= self.cfg.broll_min_duration:
                             cand_broll = evaluate_broll_frames(
                                 frames, w_start, w_end, self.broll_engine, self.cfg
                             )
@@ -1104,7 +1120,7 @@ class SoloExtractor:
                     stage="curating",
                     message=(
                         f"Curating best clips & removing still images "
-                        f"(best {self.cfg.max_clips_per_source or 'all'} per source video, max {self.cfg.max_clips_per_setup} per setup)..."
+                        f"(unlimited clips per source video, max {self.cfg.max_clips_per_setup} per similar setup)..."
                     ),
                     video_index=total_videos,
                     total_videos=total_videos,

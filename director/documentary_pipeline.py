@@ -17,8 +17,12 @@ from .extractor import ProgressEvent, SoloExtractor, load_manifest, resolve_reco
 from .face_engine import FaceEngine
 from .media_registry import list_project_videos
 from .subtitle_blur import _get_ocr
-from .video_utils import probe_audio_duration
-from .voiceover_engine import align_script_to_words, extract_script_text, transcribe_voiceover_words
+from .voiceover_engine import (
+    align_script_to_words,
+    extract_script_text,
+    probe_audio_duration,
+    transcribe_voiceover_words,
+)
 
 DOC_EXTENSIONS = {".txt", ".md", ".docx", ".pdf"}
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac", ".wma"}
@@ -289,6 +293,7 @@ def run_documentary_pipeline(
     cfg.extract_broll = False
     cfg.strict_solo = True
     cfg.enable_smart_curation = True
+    cfg.enable_ai_clip_labels = False
     cfg.max_clips_per_source = 3
     cfg.max_clips_per_setup = 3
     cfg.selected_videos = []

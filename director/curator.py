@@ -67,6 +67,60 @@ def _load_clip_representative_frame(item: dict, cfg: ExtractionConfig) -> Option
         cap.release()
 
 
+def _apply_content_labels(
+    items: list[dict],
+    positions: list[int],
+    image_embeddings: np.ndarray,
+    engine: BrollEngine,
+) -> int:
+    labels = engine.classify_content_embeddings(image_embeddings)
+    labeled = 0
+    for pos, result in zip(positions, labels):
+        if result is None:
+            continue
+        item = items[pos]
+        item["category"] = str(result["key"])
+        item["category_label"] = str(result["label"])
+        item["ai_category"] = str(result["key"])
+        item["ai_category_confidence"] = round(float(result["score"]), 4)
+        labeled += 1
+    return labeled
+
+
+def label_project_clips(
+    cfg: ExtractionConfig,
+    broll_engine: Optional[BrollEngine] = None,
+) -> dict[str, object]:
+    """Add confident visual group labels to existing clip metadata without moving files."""
+    manifest = load_manifest(cfg.output_path, cfg.broll_output_path)
+    if not manifest:
+        return {"total": 0, "labeled": 0, "groups": {}}
+
+    engine = broll_engine or BrollEngine(
+        model_name=cfg.broll_model, pretrained=cfg.broll_pretrained
+    )
+    labeled = 0
+    for start in range(0, len(manifest), 32):
+        batch_frames: list[np.ndarray] = []
+        batch_positions: list[int] = []
+        for idx in range(start, min(start + 32, len(manifest))):
+            frame = _load_clip_representative_frame(manifest[idx], cfg)
+            if frame is not None:
+                batch_frames.append(frame)
+                batch_positions.append(idx)
+        if not batch_frames:
+            continue
+        vectors = engine.encode_frames(batch_frames)
+        labeled += _apply_content_labels(manifest, batch_positions, vectors, engine)
+
+    save_manifest(cfg.output_path, manifest)
+    groups: dict[str, int] = defaultdict(int)
+    for item in manifest:
+        if item.get("ai_category"):
+            groups[str(item["category_label"])] += 1
+    return {"total": len(manifest), "labeled": labeled, "groups": dict(groups)}
+
+
 def _cap_best_per_source_video(
     kept_pairs: list[tuple[int, dict, Optional[np.ndarray]]],
     max_per_source: int,
@@ -155,8 +209,8 @@ def select_best_per_visual_setup(
 
     - Repeated cuts of the exact same setup (e.g. sit-down podcast chair) cluster together
       and keep at most `max_per_setup` highest-quality clips.
-    - When `max_per_source > 0` (e.g. 3), EVERY source video (podcast, walking vlog, tour, etc.)
-      keeps at most `max_per_source` highest-quality & most visually diverse clips in this category.
+    - When `max_per_source > 0`, source videos get an additional cap. Lifestyle mode leaves this
+      unlimited so distinct scenes from a long source video are preserved.
     - Exact duplicate frames (>= 0.996 cosine sim) or overlapping timestamps from the same video are skipped.
 
     Returns (kept_items, removed_items, num_clusters).
@@ -318,6 +372,8 @@ def curate_project_clips(
             all_vecs = np.vstack(vecs_list)
             for pos, vec in zip(frame_positions, all_vecs):
                 embeddings[pos] = vec
+            if cfg.enable_ai_clip_labels:
+                _apply_content_labels(cat_items, frame_positions, all_vecs, engine)
 
         kept, removed, setups = select_best_per_visual_setup(
             cat_items,

@@ -40,7 +40,7 @@ from .config import (
     ensure_project_folders,
 )
 from .cta_sfx import ensure_cta_effects, find_cta_effect_events
-from .curator import curate_project_clips
+from .curator import curate_project_clips, label_project_clips
 from .documentary_api import documentary_is_running, router as documentary_router
 from .extractor import ProgressEvent, SoloExtractor, load_manifest, resolve_record_file, save_manifest
 from .face_engine import FaceEngine
@@ -1108,6 +1108,19 @@ def list_clips() -> dict[str, Any]:
         item["logo_blurred"] = bool(item.get("logo_blurred", False))
         item["subtitle_blurred"] = bool(item.get("subtitle_blurred", False))
     return {"items": manifest_sorted}
+
+
+@app.post("/api/clips/classify")
+def classify_project_clips() -> dict[str, Any]:
+    """AI-group the active project's clips without moving, renaming, or deleting files."""
+    if _lifestyle_pipeline_is_busy():
+        raise HTTPException(
+            status_code=409,
+            detail="Wait for the current project to finish cutting before grouping its clips.",
+        )
+    cfg = ExtractionConfig.load()
+    ensure_project_folders(cfg)
+    return label_project_clips(cfg, broll_engine=_get_broll_engine(cfg))
 
 
 @app.get("/api/clips/video/{filename}")

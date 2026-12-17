@@ -828,10 +828,10 @@
           <div class="row-2">
             <div class="field">
               <div class="field-top">
-                <span>Min Clip (sec)</span>
+              <span>Minimum Clip Length (sec)</span>
                 <span class="field-val" id="val-mindur">3.0s</span>
               </div>
-              <input type="range" id="cfg-min_clip_duration" min="1.0" max="6.0" step="0.5" value="3.0" />
+            <input type="range" id="cfg-min_clip_duration" min="3.0" max="6.0" step="0.5" value="3.0" />
             </div>
             <div class="field">
               <div class="field-top">
@@ -895,21 +895,16 @@
           <div class="toggle-row">
             <div>
               <strong>Auto-Keep Best &amp; Remove Stills</strong>
-              <div class="field-hint">Picks best diverse clips per source video (podcast, walking, tour) &amp; deletes still-image slideshows</div>
+              <div class="field-hint">Keeps up to 3 clips from the same visually similar setup (such as one podcast angle); distinct scenes stay unlimited.</div>
             </div>
             <input type="checkbox" id="cfg-enable_smart_curation" checked />
           </div>
 
           <div class="row-2">
             <div class="field">
-              <span style="font-size:13px;">Best Clips / Source Video</span>
-              <select id="cfg-max_clips_per_source">
-                <option value="2">Best 2 / video</option>
-                <option value="3" selected>Best 3 / video</option>
-                <option value="4">Best 4 / video</option>
-                <option value="5">Best 5 / video</option>
-                <option value="6">Best 6 / video</option>
-                <option value="0">Unlimited</option>
+              <span style="font-size:13px;">Clips Per Source Video</span>
+              <select id="cfg-max_clips_per_source" disabled>
+                <option value="0" selected>Unlimited</option>
               </select>
             </div>
             <div class="field">
@@ -1012,6 +1007,8 @@
               <option value="similarity">Sort: Best Match</option>
               <option value="duration">Sort: Longest</option>
             </select>
+            <input id="clip-search" type="search" placeholder="Search clips or groups" oninput="renderClips()" aria-label="Search clips by group, name, or source" style="width:145px;min-width:85px;flex:0 1 145px;padding:5px 7px;font-size:10px;" />
+            <button class="sm" id="btn-ai-group-clips" onclick="aiGroupClips()" title="Use AI to group existing clips by their visible content">AI Groups</button>
             <button class="sm" id="btn-mark-clips" onclick="toggleMarkAllClips()" title="Mark or unmark all clips in this tab">Mark All</button>
             <div class="toolbar-group" title="Logo Blur (exact logo shape &amp; size)">
               <button class="sm" id="btn-blur-logos" onclick="runClipBlur('logos','blur')">Blur Logos</button>
@@ -1203,7 +1200,7 @@
 
       document.getElementById('cfg-similarity_threshold').value = cfg.similarity_threshold ?? 0.36;
       document.getElementById('cfg-min_face_area_ratio').value = ((cfg.min_face_area_ratio ?? 0.012) * 100).toFixed(2);
-      document.getElementById('cfg-min_clip_duration').value = cfg.min_clip_duration ?? 2.0;
+      document.getElementById('cfg-min_clip_duration').value = Math.max(3.0, cfg.min_clip_duration ?? 3.0);
       document.getElementById('cfg-max_clip_duration').value = cfg.max_clip_duration ?? 5.0;
       document.getElementById('cfg-strict_solo').checked = cfg.strict_solo !== false;
       document.getElementById('cfg-skip_still_images').checked = cfg.skip_still_images !== false;
@@ -1217,7 +1214,7 @@
       document.getElementById('cfg-scene_downscale').value = String(cfg.scene_downscale ?? 2);
       document.getElementById('cfg-enable_smart_curation').checked = cfg.enable_smart_curation !== false;
       document.getElementById('cfg-max_clips_per_setup').value = String(cfg.max_clips_per_setup ?? 3);
-      document.getElementById('cfg-max_clips_per_source').value = String(cfg.max_clips_per_source ?? 3);
+      document.getElementById('cfg-max_clips_per_source').value = '0';
       document.getElementById('cfg-setup_similarity_threshold').value = cfg.setup_similarity_threshold ?? 0.86;
       [
         'cfg-similarity_threshold','cfg-min_face_area_ratio','cfg-min_clip_duration',
@@ -1834,9 +1831,19 @@
     }
 
     function getFilteredClips() {
-      return activeTab === 'all'
-        ? allClips
-        : allClips.filter(c => (c.category || 'solo') === activeTab);
+      const query = (document.getElementById('clip-search')?.value || '').trim().toLocaleLowerCase();
+      return allClips.filter(c => {
+        const inTab = activeTab === 'all' || (c.category || 'solo') === activeTab;
+        if (!inTab || !query) return inTab;
+        return [c.category_label, c.filename, c.source_video, c.relative_path]
+          .some(value => String(value || '').toLocaleLowerCase().includes(query));
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
     }
 
     function getMarkedInTab() {
@@ -1936,6 +1943,7 @@
              <div class="play-overlay"><div class="play-circle">&#9654;</div></div>`;
         const encClip = encodeURIComponent(c.filename);
         const isMarked = markedClips.has(c.filename);
+        const groupLabel = escapeHtml(c.category_label || c.category || 'Solo Person');
         const blurTags = [
           c.logo_blurred ? '<span class="clip-blur-tag">Logo Blur</span>' : '',
           c.subtitle_blurred ? '<span class="clip-blur-tag">Subs Blur</span>' : '',
@@ -1949,6 +1957,7 @@
               <span class="dur-tag">${(c.duration_sec || 0).toFixed(1)}s</span>
             </div>
             <div class="clip-body">
+              <span class="badge clip-category-tag">${groupLabel}</span>
               <div class="clip-title" title="${c.relative_path || c.filename}">${c.filename}</div>
               <div class="clip-actions">
                 <a href="${c.video_url}" download="${c.filename}" style="font-size:12px;color:#75f0e2;text-decoration:none;">Download</a>
@@ -1958,6 +1967,24 @@
           </div>
         `;
       }).join('')}</div>`;
+    }
+
+    async function aiGroupClips() {
+      const btn = document.getElementById('btn-ai-group-clips');
+      if (!allClips.length) return showToast('No clips to group yet.');
+      btn.disabled = true;
+      btn.textContent = 'Grouping...';
+      try {
+        const result = await api('/api/clips/classify', { method: 'POST' });
+        await loadClips();
+        const groups = Object.entries(result.groups || {}).map(([label, count]) => `${label} ${count}`).join(' · ');
+        showToast(result.labeled ? `AI grouped ${result.labeled} of ${result.total} clips${groups ? `: ${groups}` : ''}` : 'No confident visual groups found; existing groups were kept.');
+      } catch (error) {
+        showToast('AI grouping failed: ' + error.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI Groups';
+      }
     }
 
     function playInline(container, videoUrl) {
