@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <title>Kataclip AI · Dashboard</title>
+  <style>
+    :root { color-scheme: dark; --bg:#111416; --panel:#1a1f22; --panel2:#22292d; --line:#2d363a; --text:#edf2f3; --muted:#9ba8ad; --teal:#20ddc4; --blue:#4388ff; --good:#35d69a; --warn:#f3bc55; --bad:#ff6b75; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font:14px/1.4 "Segoe UI",Arial,sans-serif; }
+    button { font:inherit; cursor:pointer; color:var(--text); }
+    .app { min-height:100vh; display:grid; grid-template-columns:224px 1fr; }
+    .side { background:#171b1e; border-right:1px solid var(--line); padding:24px 16px; display:flex; flex-direction:column; gap:26px; }
+    .brand { display:flex; align-items:center; gap:10px; font-size:16px; font-weight:700; }
+    .mark img { width:100%; height:100%; display:block; border-radius:inherit; }
+    .mark { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; color:#061916; font-size:21px; font-weight:900; background:linear-gradient(145deg,#24e3c8,#56a6ff); }
+    .nav { display:grid; gap:7px; }
+    .nav a { color:#aeb9bd; text-decoration:none; border-radius:8px; padding:11px 12px; display:flex; gap:10px; align-items:center; }
+    .nav a:hover,.nav a.active { background:#252c30; color:#fff; }
+    .nav a.active { box-shadow:inset 3px 0 var(--teal); }
+    .side-note { margin-top:auto; color:var(--muted); font-size:11px; line-height:1.55; padding:12px; border-radius:10px; background:#202629; }
+    .main { min-width:0; width:100%; max-width:1500px; margin:0 auto; padding:25px clamp(18px,3.2vw,48px) 42px; }
+    .top { display:flex; justify-content:space-between; gap:16px; align-items:center; border-bottom:1px solid var(--line); padding-bottom:17px; }
+    .eyebrow { color:var(--teal); font-size:11px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; }
+    h1 { margin:4px 0 0; font-size:25px; letter-spacing:-.03em; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .btn { border:1px solid #3a4549; background:#20272a; border-radius:8px; padding:9px 13px; font-size:12px; font-weight:650; }
+    .btn:hover { background:#2a3337; }
+    .btn.primary { color:#061a17; background:var(--teal); border-color:var(--teal); }
+    .btn.primary:hover { background:#64f3dc; }
+    .btn.mode { border-color:#76673e;color:#f5d47a;background:#28251d;text-decoration:none;display:inline-flex;align-items:center; }
+    .btn.mode:hover { background:#38311f;border-color:#b49845; }
+    .btn.mode.disabled { opacity:.52;cursor:default;pointer-events:none; }
+    .btn.stop { border-color:#71474b; color:#ffb6ba; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .welcome { margin:22px 0 27px; padding:22px 25px; min-height:115px; border-radius:13px; background:linear-gradient(112deg,#20d9c1 0%,#27b7db 58%,#4388ff 100%); color:#071719; display:flex; align-items:center; justify-content:space-between; gap:22px; overflow:hidden; }
+    .welcome h2 { margin:0 0 5px; font-size:23px; }
+    .welcome p { max-width:670px; margin:0; font-size:12px; opacity:.83; }
+    .welcome-icon { font-size:48px; opacity:.75; padding-right:18px; }
+    .section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 11px; }
+    .section-head h2 { margin:0; font-size:15px; }
+    .section-head span { color:var(--muted); font-size:11px; }
+    .current-card { display:grid; grid-template-columns:minmax(170px,220px) 1fr; width:min(100%,860px); min-height:164px; margin:0 auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; cursor:pointer; transition:border-color .16s,transform .16s,box-shadow .16s; }
+    .current-card:hover { border-color:#4b7773;transform:translateY(-1px);box-shadow:0 12px 30px #0004; }
+    .current-art { min-height:164px; display:grid; place-items:center; font-size:42px; background:radial-gradient(circle at 28% 18%,#3cdbc1 0,#147f81 28%,#1e3542 74%,#20282d 100%); position:relative; overflow:hidden; }
+    .current-art img,.folder-art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .current-art img { display:none; }
+    .current-art-fallback { position:relative; z-index:1; }
+    .current-info { min-width:0; padding:17px 20px; display:flex; flex-direction:column; justify-content:center; }
+    .current-section-head { width:min(100%,860px); margin-left:auto; margin-right:auto; }
+    .queued-section-head,.queue-grid,.completed-section-head,.completed-grid { width:min(100%,1180px); margin-left:auto; margin-right:auto; }
+    .row-top { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .row-top h3 { margin:0; font-size:17px; overflow-wrap:anywhere; }
+    .path { color:var(--muted); font-size:11px; margin-top:5px; overflow-wrap:anywhere; }
+    .meta { margin-top:11px; display:flex; gap:17px; color:#bcc7ca; font-size:11px; }
+    .progress { height:6px; overflow:hidden; border-radius:9px; background:#333d40; margin-top:14px; }
+    .progress i { display:block; height:100%; background:linear-gradient(90deg,var(--teal),#5a9cff); width:0; transition:width .25s; }
+    .queue-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(245px,1fr)); gap:13px; }
+    .completed-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:9px; }
+    .queue-item { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:0; overflow:hidden; background:var(--panel); border:1px solid var(--line); border-radius:12px; min-width:0; transition:transform .16s,border-color .16s,box-shadow .16s; }
+    .queue-item:hover { transform:translateY(-2px); border-color:#42615f; box-shadow:0 12px 30px #0004; }
+    .completed-card { min-width:0; overflow:hidden; border:1px solid #29483e; border-radius:10px; background:linear-gradient(145deg,#18231f,#1a1f22); transition:border-color .16s,transform .16s; }
+    .completed-card:hover { border-color:var(--good); transform:translateY(-1px); }
+    .completed-main { display:block; width:100%; padding:0; border:0; background:transparent; text-align:left; }
+    .completed-thumb { display:block; width:100%; height:76px; object-fit:cover; background:linear-gradient(135deg,#183b3b,#26384d); }
+    .completed-card-info { padding:8px 9px 2px; }
+    .completed-card-top { display:flex; align-items:center; justify-content:space-between; gap:7px; }
+    .completed-card strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
+    .completed-card .badge { font-size:8px; padding:3px 6px; }
+    .completed-card .item-path { margin-top:3px; font-size:8px; }
+    .completed-card-foot { display:flex; justify-content:space-between; gap:8px; margin-top:5px; color:#93a1a6; font-size:8px; }
+    .completed-editor-btn { display:block; width:calc(100% - 18px); margin:6px 9px 8px; padding:5px 7px; border:1px solid #34463f; border-radius:6px; background:#202b27; color:#b9e6d4; font-size:9px; }
+    .completed-editor-btn:hover { border-color:#4e8b6d; background:#25362f; }
+    .add-queue-card { min-height:238px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px;border:1px dashed #47736f;border-radius:12px;background:linear-gradient(145deg,#1a2527,#182023 70%);color:#cce8e4;text-align:center;cursor:pointer;transition:transform .16s,border-color .16s,background .16s; }
+    .add-queue-card:hover { transform:translateY(-2px);border-color:var(--teal);background:linear-gradient(145deg,#203536,#192326 70%); }
+    .add-queue-plus { position:relative;width:92px;height:92px;border:3px solid #20ddc4;border-radius:23px;display:grid;place-items:center;background:#101719;color:#f4fffd;box-shadow:0 0 0 5px #20ddc41c,0 10px 30px #0008;transition:transform .16s,background .16s,box-shadow .16s; }
+    .add-queue-plus::before,.add-queue-plus::after { content:"";position:absolute;width:42px;height:9px;border-radius:9px;background:#20ddc4;box-shadow:0 0 12px #20ddc480; }
+    .add-queue-plus::after { transform:rotate(90deg); }
+    .add-queue-card:hover .add-queue-plus { transform:scale(1.08);background:#172326;box-shadow:0 0 0 7px #20ddc428,0 12px 34px #0009; }
+    .add-queue-card strong { font-size:13px; }
+    .add-queue-card span { color:#92a4a7;font-size:10px;max-width:190px;line-height:1.5; }
+    .folder-art { width:100%; height:114px; border-radius:0; background:radial-gradient(circle at 23% 20%,#2cd9c2,#176c72 42%,#263547 100%); display:grid; place-items:center; font-size:34px; color:#e1fffb; position:relative; overflow:hidden; }
+    .folder-art img { z-index:0; }
+    .folder-art .queue-number { position:absolute; z-index:1; top:8px; right:8px; width:24px; height:24px; display:grid; place-items:center; border:1px solid #ffffff70; border-radius:50%; background:#101718a8; color:#fff; font-size:11px; text-shadow:none; }
+    .queue-item:nth-child(4n + 2) .folder-art { background:radial-gradient(circle at 70% 20%,#8c74ed,#4b397d 46%,#282837 100%); }
+    .queue-item:nth-child(4n + 3) .folder-art { background:radial-gradient(circle at 28% 10%,#ffb15f,#a24c53 48%,#29262d 100%); }
+    .queue-item:nth-child(4n + 4) .folder-art { background:radial-gradient(circle at 68% 20%,#67b8ff,#295881 48%,#242d3b 100%); }
+    .folder-art::after { content:"PROJECT"; position:absolute; left:12px; bottom:9px; font-size:9px; font-weight:800; letter-spacing:.15em; opacity:.78; }
+    .item-main { min-width:0; padding:13px 14px 4px; }
+    .item-title { display:flex; align-items:center; gap:8px; min-width:0; }
+    .item-title strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+    .item-path { color:var(--muted); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; }
+    .item-message { color:#b8c3c7; font-size:10px; margin-top:4px; }
+    .workflow-checklist { margin:4px 14px 12px; padding:8px 9px; border:1px solid #303a3e; border-radius:8px; background:#151a1c; }
+    .workflow-checklist summary { color:#c9d4d7; font-size:10px; font-weight:700; cursor:pointer; }
+    .workflow-checklist summary span { color:var(--teal); margin-left:4px; }
+    .workflow-steps { display:grid; gap:5px; margin-top:8px; }
+    .workflow-step { display:flex; align-items:center; gap:7px; color:#93a1a6; font-size:9px; }
+    .workflow-step.done { color:#a8e8d2; }
+    .workflow-step .step-mark { width:14px; height:14px; border-radius:50%; display:grid; place-items:center; background:#30393d; color:#98a5a9; font-size:9px; flex:0 0 14px; }
+    .workflow-step.done .step-mark { background:#174333; color:var(--good); }
+    .current-checklist { color:#93a1a6; font-size:10px; margin-top:6px; }
+    .item-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 11px 11px 14px; }
+    .item-actions .dialog-summary { margin:0;gap:5px; }
+    .remove { background:transparent; border:0; color:#849197; font-size:17px; padding:6px; }
+    .remove:hover { color:var(--bad); }
+    .badge { display:inline-flex; align-items:center; border-radius:99px; background:#293236; color:#b9c4c7; padding:4px 8px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; }
+    .badge.pending { color:#bdc8cc; }
+    .badge.cutting,.badge.alignment,.badge.saving,.badge.verifying { background:#153e3b; color:#65f1da; }
+    .badge.completed { background:#173a2f; color:var(--good); }
+    .badge.error,.badge.needs_attention { background:#48282c; color:#ff999f; }
+    .badge.needs_inputs,.badge.cancelled { background:#463821; color:var(--warn); }
+    .empty { border:1px dashed #3a4448; color:var(--muted); border-radius:10px; padding:29px 18px; text-align:center; font-size:12px; }
+    .logs { margin-top:22px; background:#151a1c; border:1px solid var(--line); border-radius:10px; padding:12px 14px; max-height:150px; overflow:auto; }
+    .logs-head { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; margin-bottom:8px; }
+    .log { font-size:10px; color:#b9c4c7; padding:3px 0; }
+    .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:5; background:#e8fffb; color:#09231f; border-radius:8px; padding:10px 16px; font-size:12px; font-weight:650; box-shadow:0 8px 30px #0008; display:none; max-width:min(700px,90vw); }
+    .queue-item { cursor:pointer; }
+    .progress-label { display:flex;justify-content:space-between;gap:12px;color:#91a0a5;font-size:10px;margin-top:7px; }
+    .dialog-backdrop { position:fixed;inset:0;z-index:20;background:#050809c9;backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px; }
+    .dialog-backdrop[hidden] { display:none; }
+    .dialog { width:min(760px,100%);max-height:min(90vh,820px);overflow:auto;background:#1b2225;border:1px solid #3a484c;border-radius:16px;box-shadow:0 28px 90px #000b; }
+    .dialog-head { position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:21px 23px;background:#1b2225;border-bottom:1px solid #303a3e; }
+    .dialog-head h2 { margin:0;font-size:19px; }
+    .dialog-head p { margin:5px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere; }
+    .dialog-close { border:0;background:transparent;color:#aeb9bd;font-size:22px;padding:2px 6px; }
+    .dialog-body { padding:20px 23px 23px; }
+    .material-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+    .material-card { min-height:154px;padding:15px;border-radius:12px;background:#20282b;border:1px solid #354145;display:flex;flex-direction:column;align-items:flex-start; }
+    .material-icon { font-size:22px;margin-bottom:9px; }
+    .material-card strong { font-size:12px; }
+    .material-card p { margin:4px 0 12px;color:#9ba8ad;font-size:10px;line-height:1.45;flex:1; }
+    .material-card .btn { margin-top:auto; }
+    .dialog-summary { display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 0; }
+    .dialog-foot { display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid #303a3e; }
+    .dialog-foot-note { color:#94a2a7;font-size:10px; }
+    @media(max-width:600px) { .material-grid { grid-template-columns:1fr; } .dialog-head,.dialog-body { padding-left:15px;padding-right:15px; } .dialog-foot { align-items:stretch;flex-direction:column; } }
+    @media(max-width:760px) { .app { grid-template-columns:1fr; } .side { padding:12px 15px; border-right:0; border-bottom:1px solid var(--line); gap:12px; } .brand { font-size:14px; } .brand .mark { width:30px;height:30px; } .nav { grid-template-columns:repeat(3,1fr); } .nav a { justify-content:center; padding:9px 6px; font-size:11px; } .side-note { display:none; } .main { padding:17px 13px 30px; } .top { align-items:flex-start; flex-direction:column; } .welcome { padding:17px; min-height:105px; } .welcome-icon { display:none; } .current-card { grid-template-columns:1fr; } .current-art { min-height:90px; } .current-info { padding:15px; } .queue-grid { grid-template-columns:repeat(auto-fill,minmax(205px,1fr)); } .completed-grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><div class="mark"><img src="/favicon.svg" alt="" /></div><div>Kataclip AI<br><span style="font-size:11px;color:#9ba8ad;font-weight:500;">Cutting Workspace</span></div></div>
+      <nav class="nav">
+        <a class="active" href="/dashboard" title="Current project and queued projects">▦ &nbsp; Dashboard</a>
+        <a href="/workstation" title="Cut and manage source videos">▣ &nbsp; Workstation</a>
+        <a href="/editor" title="Align and edit the current project">▤ &nbsp; Editor</a>
+      </nav>
+      <div class="side-note">See the project being worked on and the folders waiting in your queue. Open Workstation to cut videos or Editor to align and edit a project's timeline.</div>
+    </aside>
+
+    <main class="main">
+      <header class="top">
+        <div><div class="eyebrow">Your video workspace</div><h1>Project Dashboard</h1></div>
+        <div class="actions">
+          <a class="btn mode disabled" id="documentary-mode-link" href="/documentary" aria-disabled="true" onclick="if(this.getAttribute('aria-disabled')==='true')event.preventDefault()" title="Available after the current Kataclip AI process restarts">Documentary Mode</a>
+          <button class="btn" onclick="addCurrent()">＋ Add Current Project</button>
+          <button class="btn" onclick="browseFolder()">▣ Add Project Folder</button>
+          <button class="btn" onclick="clearFinished()">Clear Finished</button>
+          <button class="btn primary" id="start-btn" onclick="startQueue()">▶ Start Queue</button>
+          <button class="btn stop" id="stop-btn" onclick="stopQueue()" hidden>Stop After Current</button>
+        </div>
+      </header>
+
+      <section class="welcome">
+        <div><h2>Pick up where you left off</h2><p>Your current project stays visible alongside the folders you’ve queued. Workstation handles cutting; Editor handles alignment and timeline editing.</p></div>
+        <div class="welcome-icon">▦</div>
+      </section>
+
+      <div class="section-head current-section-head"><h2>Current Project</h2><span id="current-state">Loading…</span></div>
+      <section class="current-card" onclick="openCurrentWorkstation()" role="link" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCurrentWorkstation();}" aria-label="Open the current project in Workstation">
+        <div class="current-art"><span class="current-art-fallback">▣</span><img id="current-thumbnail" alt="" onload="this.style.display='block';document.querySelector('.current-art-fallback').style.display='none'" onerror="this.style.display='none';document.querySelector('.current-art-fallback').style.display='block'" /></div>
+        <div class="current-info">
+          <div class="row-top"><h3 id="current-name">Loading project…</h3><span class="badge" id="current-badge">Idle</span></div>
+          <div class="path" id="current-path"></div>
+          <div class="meta"><span id="current-videos">— source videos</span><span id="current-stage">Ready when you are</span></div>
+          <div class="current-checklist" id="current-checklist"></div>
+          <div class="progress"><i id="current-progress"></i></div>
+          <div class="progress-label"><span id="current-progress-label">Click to open Workstation</span><span id="current-eta">Estimate available during cutting</span></div>
+        </div>
+      </section>
+
+      <div class="section-head queued-section-head"><h2>Queued Projects</h2><span id="queue-count">0 projects</span></div>
+      <section id="queue-list" class="queue-grid"><div class="empty">Add project folders to build your processing queue.</div></section>
+
+      <div class="section-head completed-section-head"><h2>Completed Projects</h2><span id="completed-count">0 projects</span></div>
+      <section id="completed-list" class="completed-grid"><div class="empty">Completed projects will appear here.</div></section>
+
+      <section class="logs"><div class="logs-head">Queue activity</div><div id="queue-logs"><div class="log">Waiting for queue activity.</div></div></section>
+    </main>
+  </div>
+  <div class="dialog-backdrop" id="project-dialog-backdrop" hidden onclick="if(event.target===this)closeProjectDialog()">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <header class="dialog-head"><div><h2 id="dialog-title">Prepare Project</h2><p id="dialog-path"></p><div class="dialog-summary" id="dialog-summary"></div></div><button class="dialog-close" aria-label="Close" onclick="closeProjectDialog()">×</button></header>
+      <div class="dialog-body">
+        <div class="material-grid">
+          <article class="material-card"><div class="material-icon">▧</div><strong>Reference Images</strong><p>Verify these faces before cutting so Kataclip AI knows who to keep.</p><button class="btn" id="ref-upload-btn" onclick="document.getElementById('ref-upload').click()">Add Images</button><input id="ref-upload" type="file" accept=".jpg,.jpeg,.png,.webp,.bmp,image/*" multiple hidden /><button class="btn" id="verify-faces-btn" onclick="verifyProjectFaces()">Verify Faces</button><div id="face-verify-result" class="dialog-foot-note"></div></article>
+          <article class="material-card"><div class="material-icon">♫</div><strong>Voiceover</strong><p>Added to the project's voiceover folder for automatic alignment.</p><button class="btn" id="vo-upload-btn" onclick="document.getElementById('vo-upload').click()">Add Voiceover</button><input id="vo-upload" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.wma,audio/*" multiple hidden /></article>
+          <article class="material-card"><div class="material-icon">▤</div><strong>Script</strong><p>Upload a Word document, text file, or Markdown script.</p><button class="btn" id="script-upload-btn" onclick="document.getElementById('script-upload').click()">Add Script</button><input id="script-upload" type="file" accept=".docx,.txt,.md" multiple hidden /></article>
+        </div>
+        <div class="dialog-foot"><span class="dialog-foot-note" id="dialog-note">Voiceover and script are optional. Without both, extraction alone completes the project.</span><div style="display:flex;gap:8px;"><button class="btn" onclick="closeProjectDialog()">Close</button><button class="btn primary" id="dialog-queue-btn" onclick="queueDialogProject()">Add to Queue</button></div></div>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    let toastTimer;
+    let dashboardState = null;
+    let modalProject = null;
+    let modalQueueItem = null;
+    let modalUploading = false;
+    async function api(url, options = {}) {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        let message = response.statusText;
+        try { const body = await response.json(); message = body.detail || message; } catch {}
+        throw new Error(message);
+      }
+      return response.json();
+    }
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3400);
+    }
+    function fmtStatus(status) {
+      return ({ pending: 'Waiting', cutting: 'Cutting', alignment: 'Aligning', saving: 'Saving Filmora project', verifying: 'Verifying faces', completed: 'Complete', error: 'Error', cancelled: 'Cancelled', needs_inputs: 'Needs inputs', needs_attention: 'Review' })[status] || status || 'Idle';
+    }
+    function workflowChecklist(item) {
+      const status = item?.status || 'pending';
+      const hasAlignmentInputs = Number(item?.voiceover_count || 0) > 0 && Number(item?.script_count || 0) > 0;
+      const clipsDone = ['alignment', 'saving', 'completed', 'needs_inputs', 'needs_attention'].includes(status);
+      const steps = [];
+      if (item?.requires_face_verification !== false) steps.push({ label: 'Reference faces verified', done: !!item?.faces_verified || status === 'completed' });
+      steps.push({ label: 'Project loaded and clips extracted', done: clipsDone });
+      if (hasAlignmentInputs) steps.push({ label: 'Auto-arranged timeline and Filmora project saved', done: status === 'completed' });
+      return steps;
+    }
+    function workflowChecklistMarkup(item) {
+      const steps = workflowChecklist(item);
+      const done = steps.filter(step => step.done).length;
+      return `<details class="workflow-checklist" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"><summary>Workflow checklist <span>${done}/${steps.length}</span></summary><div class="workflow-steps">${steps.map(step => `<div class="workflow-step ${step.done ? 'done' : ''}"><span class="step-mark">${step.done ? '+' : '-'}</span>${step.label}</div>`).join('')}</div></details>`;
+    }
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[ch]);
+    }
+    function etaLabel(state, job) {
+      if (state.stage === 'alignment') return 'Aligning timeline';
+      if (state.stage === 'saving') return 'Saving Filmora project';
+      if (!job.running) return state.running ? 'Preparing next step' : 'No active cutting';
+      const percent = Number(job.percent || 0);
+      const elapsed = Number(job.elapsed_sec || 0);
+      if (percent < 5 || elapsed < 5) return 'Estimating remaining time…';
+      const seconds = Math.max(0, elapsed * (100 - percent) / percent);
+      if (seconds < 60) return `Est. ${Math.ceil(seconds)} sec`;
+      if (seconds < 3600) return `Est. ${Math.ceil(seconds / 60)} min`;
+      return `Est. ${(seconds / 3600).toFixed(1)} hr`;
+    }
+    function render(state) {
+      dashboardState = state;
+      const current = state.current_project || {};
+      const job = state.job || {};
+      const busy = !!state.running;
+      const activeJob = !!job.running;
+      const currentItem = (state.items || []).find(item => String(item.folder || '').toLowerCase() === String(current.folder || '').toLowerCase());
+      document.getElementById('current-name').textContent = current.name || 'No project selected';
+      document.getElementById('current-path').textContent = current.folder || '';
+      const currentThumbnail = document.getElementById('current-thumbnail');
+      const thumbnailVersion = `${current.folder || ''}|${currentItem?.status || ''}`;
+      if (currentThumbnail.dataset.version !== thumbnailVersion) {
+        currentThumbnail.dataset.version = thumbnailVersion;
+        currentThumbnail.style.display = 'none';
+        document.querySelector('.current-art-fallback').style.display = 'block';
+        currentThumbnail.src = current.folder ? `/api/project/thumbnail?folder=${encodeURIComponent(current.folder)}&v=${encodeURIComponent(currentItem?.status || 'source')}` : '';
+      }
+      document.getElementById('current-videos').textContent = `${current.video_count || 0} source video(s)`;
+      const currentStage = currentItem?.status === 'completed'
+        ? currentItem.message || 'Workflow complete'
+        : state.stage === 'verifying' ? 'Verifying reference faces before cutting'
+        : busy
+          ? (state.stage === 'alignment' ? 'Aligning script to voiceover' : state.stage === 'saving' ? 'Saving the Filmora project' : (job.message || 'Cutting source videos'))
+          : activeJob ? (job.message || 'Extraction in progress') : job.stage === 'done' ? 'Previous extraction complete' : 'Ready to work';
+      document.getElementById('current-stage').textContent = currentStage;
+      document.getElementById('current-state').textContent = busy ? 'Project in pipeline' : activeJob ? 'Cutting in progress' : currentItem?.status === 'completed' ? 'Workflow complete' : 'Open current project';
+      const badge = document.getElementById('current-badge');
+      const activeStage = ['verifying', 'alignment', 'saving'].includes(state.stage) ? state.stage : 'cutting';
+      badge.textContent = busy ? fmtStatus(activeStage) : activeJob ? 'Cutting' : currentItem?.status === 'completed' ? 'Complete' : 'Current';
+      badge.className = `badge ${busy ? activeStage : activeJob ? 'cutting' : currentItem?.status === 'completed' ? 'completed' : 'pending'}`;
+      const hasAlignmentInputs = Number(current.voiceover_count || 0) > 0 && Number(current.script_count || 0) > 0;
+      let progressPercent = Number(currentItem?.progress_percent || 0);
+      if (currentItem?.status === 'completed') progressPercent = 100;
+      else if (state.stage === 'saving' || currentItem?.status === 'saving') progressPercent = 90;
+      else if (state.stage === 'alignment' || currentItem?.status === 'alignment') progressPercent = 50;
+      else if (job.running) progressPercent = Number(job.percent || 0) * (hasAlignmentInputs ? 0.5 : 1);
+      else if (job.stage === 'done' && currentItem?.status !== 'cutting') progressPercent = hasAlignmentInputs ? 50 : 100;
+      document.getElementById('current-progress').style.width = `${Math.max(0, Math.min(100, progressPercent))}%`;
+      const progressLabel = job.running
+        ? `${Math.round(Number(job.percent || 0))}% clips extracted${hasAlignmentInputs ? ` | ${Math.round(progressPercent)}% total` : ''}`
+        : state.stage === 'verifying' || currentItem?.status === 'verifying' ? 'Verifying reference faces before cutting'
+        : state.stage === 'saving' || currentItem?.status === 'saving' ? '90% | Saving Filmora project'
+        : state.stage === 'alignment' || currentItem?.status === 'alignment' ? '50% | Auto-arranging timeline'
+        : progressPercent >= 100 ? '100% | Workflow complete'
+        : progressPercent > 0 ? `${Math.round(progressPercent)}% | Clips extracted; timeline pending`
+        : 'Click to open Workstation';
+      document.getElementById('current-progress-label').textContent = progressLabel;
+      document.getElementById('current-eta').textContent = etaLabel(state, job);
+      const currentChecklistItem = currentItem || {
+        status: busy ? state.stage : job.stage === 'done' ? (hasAlignmentInputs ? 'alignment' : 'completed') : 'pending',
+        video_count: current.video_count,
+        voiceover_count: current.voiceover_count,
+        script_count: current.script_count,
+      };
+      const currentChecklist = document.getElementById('current-checklist');
+      currentChecklist.innerHTML = current.folder ? workflowChecklistMarkup(currentChecklistItem) : '';
+      document.querySelector('.current-card').setAttribute('aria-label', `Open ${current.name || 'current project'} in Workstation`);
+      const items = state.items || [];
+      const completedItems = items.filter(item => item.status === 'completed');
+      const queuedItems = items.filter(item => item.status !== 'completed' && item.task_id !== state.current_task_id);
+      const waiting = queuedItems.filter(item => item.status === 'pending').length;
+      document.getElementById('queue-count').textContent = `${queuedItems.length} project(s) | ${waiting} waiting`;
+      document.getElementById('completed-count').textContent = `${completedItems.length} project(s)`;
+      const list = document.getElementById('queue-list');
+      const addProjectTile = `<button class="add-queue-card" type="button" onclick="browseFolder()" aria-label="Add a project folder to the queue"><span class="add-queue-plus" aria-hidden="true"></span><strong>Add project folder</strong><span>Choose a folder, add reference images or narration, then queue it.</span></button>`;
+      list.innerHTML = addProjectTile + (queuedItems.length ? queuedItems.map((item, index) => `
+        <article class="queue-item" role="button" tabindex="0" onclick="openQueueItem('${escapeHtml(item.task_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openQueueItem('${escapeHtml(item.task_id)}');}" aria-label="Prepare ${escapeHtml(item.name)}">
+          <div class="folder-art"><img src="/api/project/thumbnail?folder=${encodeURIComponent(item.folder)}&v=${encodeURIComponent(item.status)}" alt="" loading="lazy" onerror="this.style.display='none'" /><span class="queue-number">${index + 1}</span></div>
+          <div class="item-main">
+            <div class="item-title"><strong title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</strong><span class="badge ${escapeHtml(item.status)}">${escapeHtml(fmtStatus(item.status))}</span></div>
+            <div class="item-path" title="${escapeHtml(item.folder)}">${escapeHtml(item.folder)}</div>
+            ${item.message && item.message !== 'Waiting in queue' ? `<div class="item-message">${escapeHtml(item.message)}</div>` : ''}
+          </div>
+          ${workflowChecklistMarkup(item)}
+          <div class="item-actions"><div class="dialog-summary"><span class="badge">${item.video_count || 0} videos</span><span class="badge">${item.reference_count || 0} refs</span><span class="badge">${item.voiceover_count || 0} VO</span><span class="badge">${item.script_count || 0} scripts</span></div>${['pending', 'error', 'needs_inputs', 'needs_attention', 'cancelled'].includes(item.status) ? `<button class="remove" title="Remove waiting or blocked project" onclick="event.stopPropagation();removeItem('${escapeHtml(item.task_id)}')">?</button>` : ''}</div>
+        </article>`).join('') : '<div class="empty">No projects are waiting in the queue.</div>');
+      const completedList = document.getElementById('completed-list');
+      completedList.innerHTML = completedItems.length ? completedItems.map(item => `
+        <article class="completed-card">
+          <button class="completed-main" type="button" onclick="openCompletedProject('${escapeHtml(item.task_id)}', '/workstation')" aria-label="Open ${escapeHtml(item.name)} in Workstation">
+            <img class="completed-thumb" src="/api/queue/items/${encodeURIComponent(item.task_id)}/thumbnail" alt="${escapeHtml(item.name)} clip preview" loading="lazy" onerror="this.style.visibility='hidden'" />
+            <div class="completed-card-info">
+              <div class="completed-card-top"><strong title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</strong><span class="badge completed">Done</span></div>
+              <div class="item-path" title="${escapeHtml(item.folder)}">${escapeHtml(item.folder)}</div>
+              <div class="completed-card-foot"><span>${item.video_count || 0} source videos</span><span>100%</span></div>
+            </div>
+          </button>
+          <button class="completed-editor-btn" type="button" onclick="openCompletedProject('${escapeHtml(item.task_id)}', '/editor')">Open in Editor</button>
+        </article>`).join('') : '<div class="empty">Completed projects will appear here.</div>';
+      document.getElementById('start-btn').disabled = busy || waiting === 0;
+      document.getElementById('start-btn').textContent = busy ? 'Queue Running…' : '▶ Start Queue';
+      document.getElementById('stop-btn').hidden = !busy;
+      const logs = state.logs || [];
+      document.getElementById('queue-logs').innerHTML = logs.length ? logs.slice(-25).reverse().map(log => `<div class="log">[${escapeHtml(log.ts)}] ${escapeHtml(log.text)}</div>`).join('') : '<div class="log">Waiting for queue activity.</div>';
+    }
+    async function refresh() {
+      try { render(await api('/api/queue/state')); }
+      catch (error) { showToast(`Could not load queue: ${error.message}`); }
+    }
+    async function syncDocumentaryModeLink() {
+      const link = document.getElementById('documentary-mode-link');
+      try {
+        const response = await fetch('/api/documentary/state', { cache: 'no-store' });
+        const ready = response.ok;
+        link.classList.toggle('disabled', !ready);
+        link.setAttribute('aria-disabled', String(!ready));
+        link.title = ready ? 'Open the separate Documentary workflow' : 'Available after the active Kataclip AI process restarts';
+      } catch {
+        link.classList.add('disabled');
+        link.setAttribute('aria-disabled', 'true');
+      }
+    }
+    function openCurrentWorkstation() { window.location.href = '/workstation'; }
+    async function addCurrent() {
+      const folder = dashboardState?.current_project?.folder;
+      if (!folder) return showToast('No current project folder is available.');
+      await openProjectDialog(folder);
+    }
+    let folderPickerOpen = false;
+    async function browseFolder() {
+      if (folderPickerOpen) return;
+      folderPickerOpen = true;
+      showToast('Choose a project folder in the Windows folder picker.');
+      try {
+        const result = await api('/api/queue/browse-project', { method: 'POST' });
+        if (!result.cancelled && result.project) await openProjectDialog(result.project.folder, result.project);
+      } catch (error) { showToast(error.message); }
+      finally { folderPickerOpen = false; }
+    }
+    async function openCompletedProject(taskId, destination = '/workstation') {
+      const item = (dashboardState?.items || []).find(entry => entry.task_id === taskId);
+      if (!item) return;
+      try {
+        await api('/api/project/select', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder: item.folder }),
+        });
+        window.location.href = destination;
+      } catch (error) { showToast(`Could not open ${item.name}: ${error.message}`); }
+    }
+    async function openQueueItem(taskId) {
+      const item = (dashboardState?.items || []).find(entry => entry.task_id === taskId);
+      if (item) await openProjectDialog(item.folder, item);
+    }
+    async function openProjectDialog(folder, knownProject = null) {
+      try {
+        const project = knownProject || await api('/api/queue/inspect', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder }),
+        });
+        modalProject = project;
+        modalQueueItem = (dashboardState?.items || []).find(item => item.folder.toLowerCase() === project.folder.toLowerCase()) || null;
+        document.getElementById('dialog-title').textContent = modalQueueItem ? `Project Materials · ${project.name}` : `Add ${project.name}`;
+        document.getElementById('dialog-path').textContent = project.folder;
+        updateProjectDialog();
+        document.getElementById('project-dialog-backdrop').hidden = false;
+        return true;
+      } catch (error) { showToast(error.message); return false; }
+    }
+    function updateProjectDialog() {
+      if (!modalProject) return;
+      const itemStatus = modalQueueItem?.status;
+      const canRequeue = ['error', 'needs_inputs', 'needs_attention', 'cancelled'].includes(itemStatus);
+      const activeFolder = dashboardState?.current_project?.folder || dashboardState?.job?.project_folder || '';
+      const isProcessing = (dashboardState?.running || dashboardState?.job?.running)
+        && activeFolder.toLowerCase() === modalProject.folder.toLowerCase();
+      const canEdit = (!itemStatus || itemStatus === 'pending' || canRequeue) && !isProcessing;
+      document.getElementById('dialog-summary').innerHTML = [
+        `${modalProject.video_count || 0} source videos`,
+        `${modalProject.reference_count || 0} reference images`,
+        `${modalProject.voiceover_count || 0} voiceovers`,
+        `${modalProject.script_count || 0} scripts`,
+      ].map(text => `<span class="badge">${escapeHtml(text)}</span>`).join('');
+      for (const id of ['ref-upload-btn', 'verify-faces-btn', 'vo-upload-btn', 'script-upload-btn']) document.getElementById(id).disabled = !canEdit || modalUploading;
+      const queueButton = document.getElementById('dialog-queue-btn');
+      queueButton.hidden = !!modalQueueItem;
+      queueButton.disabled = modalUploading || !modalProject.video_count;
+      queueButton.textContent = 'Add to Queue';
+      document.getElementById('dialog-note').textContent = modalQueueItem
+        ? canRequeue ? 'This project stopped before completion. Add any missing files, remove its blocked card, then add the folder again to retry. Later projects will wait.' : canEdit ? 'This project is waiting its turn. Add materials now; it stays in its queue position.' : isProcessing ? 'This project is already being processed. Materials are locked until the next project.' : `This project is ${fmtStatus(itemStatus).toLowerCase()} and can no longer be changed here.`
+        : modalProject.video_count ? 'Voiceover and script are optional. Without both, clip extraction completes this project; add both to enable automatic timeline alignment.' : 'No source videos were found in this folder. Add videos before queueing this project.';
+    }
+    function closeProjectDialog() {
+      if (modalUploading) return;
+      document.getElementById('project-dialog-backdrop').hidden = true;
+      modalProject = null;
+      modalQueueItem = null;
+    }
+    async function uploadProjectMaterial(kind, files) {
+      if (!modalProject || !files?.length) return;
+      if (modalQueueItem && modalQueueItem.status !== 'pending') return showToast('This queued project has already started.');
+      const form = new FormData();
+      form.append('folder', modalProject.folder);
+      form.append('kind', kind);
+      for (const file of files) form.append('files', file);
+      modalUploading = true;
+      updateProjectDialog();
+      try {
+        const result = await api('/api/queue/project-files', { method: 'POST', body: form });
+        modalProject = result.project;
+        const refreshedState = await api('/api/queue/state');
+        dashboardState = refreshedState;
+        modalQueueItem = (refreshedState.items || []).find(item => item.folder.toLowerCase() === modalProject.folder.toLowerCase()) || null;
+        render(refreshedState);
+        updateProjectDialog();
+        showToast(`Added ${result.saved.length} ${kind} file(s) to ${modalProject.name}.`);
+      } catch (error) { showToast(error.message); }
+      finally { modalUploading = false; updateProjectDialog(); }
+    }
+    async function verifyProjectFaces() {
+      if (!modalProject) return;
+      const button = document.getElementById('verify-faces-btn');
+      const resultEl = document.getElementById('face-verify-result');
+      button.disabled = true;
+      button.textContent = 'Verifying...';
+      resultEl.textContent = 'Checking reference images for detectable faces...';
+      try {
+        const result = await api('/api/queue/verify-faces', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder: modalProject.folder }),
+        });
+        resultEl.textContent = result.message;
+        resultEl.style.color = result.verified ? 'var(--good)' : 'var(--warn)';
+        showToast(result.message);
+        const refreshedState = await api('/api/queue/state');
+        dashboardState = refreshedState;
+        modalQueueItem = (refreshedState.items || []).find(item => item.folder.toLowerCase() === modalProject.folder.toLowerCase()) || null;
+        render(refreshedState);
+        updateProjectDialog();
+      } catch (error) {
+        resultEl.textContent = error.message;
+        resultEl.style.color = 'var(--bad)';
+        showToast(`Face verification failed: ${error.message}`);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Verify Faces';
+      }
+    }
+    async function queueDialogProject() {
+      if (!modalProject) return;
+      try {
+        const result = await api('/api/queue/add', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder: modalProject.folder }),
+        });
+        modalQueueItem = result.item;
+        showToast(`${result.item.name} added to the end of the queue.`);
+        closeProjectDialog();
+        await refresh();
+      } catch (error) { showToast(error.message); }
+    }
+    async function startQueue() {
+      try { await api('/api/queue/start', { method: 'POST' }); showToast('Project queue started. Kataclip AI will process folders in order.'); await refresh(); }
+      catch (error) { showToast(error.message); }
+    }
+    async function stopQueue() {
+      try { await api('/api/queue/stop', { method: 'POST' }); showToast('Kataclip AI will stop after the current project.'); await refresh(); }
+      catch (error) { showToast(error.message); }
+    }
+    async function removeItem(taskId) {
+      try { await api(`/api/queue/items/${encodeURIComponent(taskId)}`, { method: 'DELETE' }); await refresh(); }
+      catch (error) { showToast(error.message); }
+    }
+    async function clearFinished() {
+      try { await api('/api/queue/clear-finished', { method: 'POST' }); showToast('Finished queue entries cleared.'); await refresh(); }
+      catch (error) { showToast(error.message); }
+    }
+    for (const [inputId, kind] of [['ref-upload', 'reference'], ['vo-upload', 'voiceover'], ['script-upload', 'script']]) {
+      document.getElementById(inputId).addEventListener('change', event => {
+        uploadProjectMaterial(kind, Array.from(event.target.files || []));
+        event.target.value = '';
+      });
+    }
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !document.getElementById('project-dialog-backdrop').hidden) closeProjectDialog();
+    });
+    refresh();
+    syncDocumentaryModeLink();
+    setInterval(refresh, 2000);
+    setInterval(syncDocumentaryModeLink, 10000);
+  </script>
+</body>
+</html>

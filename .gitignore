@@ -1,0 +1,45 @@
+# Python environments and generated caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.qodo/
+.codex/
+
+# Local runtime settings and queue state
+config.json
+project_queue.json
+documentary_queue.json
+
+# Private source media, references, and generated clips/projects
+raw_videos/
+reference_faces/
+solo_clips/
+broll_clips/
+filmora_verify/
+*.wfp
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.m4v
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.flac
+*.wma
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.bmp
+*.onnx
+
+# Generated per-project metadata/cache directories
+**/.director/

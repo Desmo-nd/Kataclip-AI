@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <title>Kataclip AI — Solo Subject &amp; Lifestyle B-Roll Auto-Cutter</title>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --panel: #141824;
+      --panel-2: #1b2131;
+      --border: #273046;
+      --text: #edf2ff;
+      --muted: #93a0bd;
+      --accent: #6366f1;
+      --accent-hover: #7c7ff7;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-left: 214px;
+      transition: padding-left .18s ease;
+    }
+    .global-sidebar { position:fixed; z-index:30; inset:0 auto 0 0; width:214px; padding:21px 14px; background:#15191c; border-right:1px solid #2c3438; display:flex; flex-direction:column; gap:25px; transition:width .18s ease,padding .18s ease; }
+    .global-sidebar-top { display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0; }
+    .global-brand { display:flex; align-items:center; gap:10px; color:#f0f5f6; text-decoration:none; font-weight:750; font-size:14px; }
+    .global-mark { width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#061a17;font-size:18px;background:linear-gradient(145deg,#20ddc4,#4388ff); }
+    .global-mark img { width:100%; height:100%; display:block; border-radius:inherit; }
+    .brand-icon img { width:100%; height:100%; display:block; border-radius:inherit; }
+    .global-nav { display:grid; gap:6px; }
+    .global-nav a { display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:8px;color:#aeb9bd;text-decoration:none;font-size:12px;font-weight:600; }
+    .global-nav a:hover { background:#252c30;color:#fff; }
+    .global-nav a.active { color:#eafffc;background:#173c39;box-shadow:inset 3px 0 #20ddc4; }
+    .global-nav .nav-icon { width:18px;text-align:center;font-size:15px; }
+    .global-sidebar-note { margin-top:auto;padding:12px;border-radius:9px;background:#1d2326;color:#89969b;font-size:10px;line-height:1.55; }
+    .sidebar-toggle { width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border:1px solid #354044;border-radius:8px;background:#202629;color:#c8d5d8;font-size:18px;line-height:1;cursor:pointer; }
+    .sidebar-toggle:hover { border-color:#20ddc4;color:#20ddc4;background:#1a302f; }
+    body.sidebar-collapsed { padding-left:66px; }
+    body.sidebar-collapsed .global-sidebar { width:66px;padding:16px 9px;align-items:center;gap:20px; }
+    body.sidebar-collapsed .global-sidebar-top { flex-direction:column;gap:12px; }
+    body.sidebar-collapsed .global-brand { font-size:0;gap:0; }
+    body.sidebar-collapsed .global-nav { width:100%; }
+    body.sidebar-collapsed .global-nav a { justify-content:center;padding:11px 0;gap:0;font-size:0; }
+    body.sidebar-collapsed .global-nav .nav-icon { width:auto; }
+    body.sidebar-collapsed .global-sidebar-note { display:none; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 14, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 18px; color: white;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .brand span { font-size: 12px; color: var(--muted); display: block; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--success); }
+    .dot.err { background: var(--danger); }
+    .dot.run { background: var(--warn); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 20px;
+      padding: 20px 24px 40px;
+      max-width: 1700px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1120px) { .layout { grid-template-columns: 1fr; } }
+    .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 13.5px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #c7d2fe; margin: 0;
+    }
+    .subtext { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+
+    button {
+      font: inherit; font-size: 13px; font-weight: 500;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text);
+      padding: 7px 12px; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { background: #252e45; border-color: #3c4a6b; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent); border-color: var(--accent);
+      color: white; font-weight: 600; padding: 10px 18px;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    button.danger:hover:not(:disabled) { background: rgba(239,68,68,0.25); }
+    button.sm { padding: 4px 9px; font-size: 12px; }
+
+    .dropzone {
+      border: 1.5px dashed #384669; border-radius: 10px; padding: 14px;
+      text-align: center; color: var(--muted); font-size: 13px;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s; margin-bottom: 12px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent); background: rgba(99, 102, 241, 0.08); color: var(--text);
+    }
+    .ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+    .ref-item {
+      position: relative; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: #0a0d13; aspect-ratio: 1;
+    }
+    .ref-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ref-badge {
+      position: absolute; left: 4px; bottom: 4px; font-size: 10px;
+      font-weight: 600; padding: 2px 5px; border-radius: 5px; background: rgba(0,0,0,0.75);
+    }
+    .ref-badge.ok { color: #86efac; }
+    .ref-badge.bad { color: #fca5a5; }
+    .ref-del {
+      position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0;
+      border-radius: 50%; background: rgba(0,0,0,0.75); border: none; color: #fff;
+      font-size: 12px; display: grid; place-items: center;
+    }
+    .ref-del:hover { background: var(--danger); }
+
+    .video-list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+    .video-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; background: var(--panel-2);
+      border: 1px solid var(--border); font-size: 13px;
+    }
+    .video-row label { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; cursor: pointer; }
+    .video-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .video-meta { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+    .setting-group { display: flex; flex-direction: column; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .field-val { color: #a5b4fc; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .field-hint { font-size: 11px; color: var(--muted); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    input[type="text"] {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; flex: 1;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-radius: 8px; background: var(--panel-2); font-size: 13px;
+    }
+    .toggle-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Topic chips */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer; user-select: none; transition: all 0.15s;
+    }
+    .chip:hover { border-color: #4b5d85; color: var(--text); }
+    .chip.active {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: rgba(6, 182, 212, 0.55);
+      color: #67e8f9;
+    }
+    .chip.custom {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .chip .x { font-weight: 700; opacity: 0.75; margin-left: 2px; }
+    .chip .x:hover { opacity: 1; color: #fca5a5; }
+    .custom-input-row { display: flex; gap: 8px; margin-top: 4px; }
+
+    /* Tabs */
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 5px 11px; border-radius: 999px; font-size: 12.5px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--accent); border-color: var(--accent); color: white; font-weight: 600;
+    }
+
+    .run-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .progress-wrap { margin-top: 14px; }
+    .progress-track {
+      height: 10px; border-radius: 999px; background: var(--panel-2);
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #6366f1, #06b6d4);
+      transition: width 0.25s ease;
+    }
+    .progress-meta {
+      display: flex; justify-content: space-between; font-size: 12px;
+      color: var(--muted); margin-top: 6px; gap: 10px; flex-wrap: wrap;
+    }
+    .log-box {
+      margin-top: 12px; background: #090b10; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px; max-height: 140px; overflow-y: auto; color: #cbd5e1;
+    }
+    .log-line { margin-bottom: 3px; }
+    .log-line.success { color: #86efac; }
+    .log-line.error { color: #fca5a5; }
+    .log-line.warn { color: #fcd34d; }
+
+    .clips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+    .clip-card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .clip-media { position: relative; background: #050608; aspect-ratio: 16 / 9; cursor: pointer; }
+    .clip-media img, .clip-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .play-overlay {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(0,0,0,0.28); transition: background 0.15s;
+    }
+    .play-overlay:hover { background: rgba(0,0,0,0.12); }
+    .play-circle {
+      width: 46px; height: 46px; border-radius: 50%; background: rgba(12,14,20,0.82);
+      border: 2px solid white; display: grid; place-items: center;
+      color: white; font-size: 18px; padding-left: 3px;
+    }
+    .dur-tag {
+      position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,0.8);
+      color: #fff; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 5px;
+    }
+    .clip-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .clip-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clip-sub { font-size: 11.5px; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 5px; }
+    .badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(99,102,241,0.16); color: #c7d2fe; border: 1px solid rgba(99,102,241,0.3);
+    }
+    .badge.good { background: rgba(34,197,94,0.14); color: #86efac; border-color: rgba(34,197,94,0.3); }
+    .clip-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .empty-state {
+      text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13.5px;
+      border: 1px dashed var(--border); border-radius: 10px;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #1e293b;
+      border: 1px solid #334155; color: white; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      opacity: 0; transform: translateY(10px); transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Filmora-inspired editing workspace */
+    :root {
+      --bg: #111315;
+      --panel: #1a1d20;
+      --panel-2: #23272b;
+      --border: #34393e;
+      --text: #f3f5f6;
+      --muted: #9ba3a8;
+      --accent: #20d6c2;
+      --accent-hover: #43e5d2;
+      --cyan: #20d6c2;
+      --radius: 10px;
+    }
+    body { background: #111315; color: var(--text); }
+    header {
+      min-height: 66px; padding: 11px 22px; flex-wrap: nowrap;
+      background: #17191b; border-color: #2b2f33;
+    }
+    .brand { gap: 10px; }
+    .brand-icon {
+      border-radius: 9px; background: linear-gradient(145deg,#20d6c2,#0a8f91);
+      box-shadow: 0 5px 18px #20d6c225;
+    }
+    .brand h1 { font-size: 17px; letter-spacing: .01em; }
+    .brand span { font-size: 11px; }
+    .header-actions { gap: 7px; }
+    .header-actions .sm { background: transparent; border-color: transparent; color: #b5bdc1; }
+    .header-actions .sm:hover { background: var(--panel-2); border-color: var(--border); color: white; }
+    .pill { background: #202427; border-color: #353b3f; color: #c4cbcf; }
+    .layout {
+      grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
+      gap: 16px; padding: 18px 22px 32px; max-width: 1800px;
+    }
+    .col { gap: 14px; }
+    .card {
+      background: #1a1d20; border-color: #303539; border-radius: 10px;
+      padding: 15px; box-shadow: 0 5px 18px #00000012;
+    }
+    .card-header { margin-bottom: 10px; }
+    .card-title { color: #d6dddf; font-size: 12px; letter-spacing: .075em; }
+    .subtext { color: #929ba0; line-height: 1.55; }
+    button {
+      border-color: #3a4044; background: #262a2e; color: #e3e8e9;
+      border-radius: 7px; transition: background .15s,border-color .15s,transform .15s;
+    }
+    button:hover:not(:disabled) { background: #30363a; border-color: #4a5358; }
+    button.primary { background: #19bfae; border-color: #19bfae; color: #071a18; font-weight: 700; }
+    button.primary:hover:not(:disabled) { background: #39dbc9; border-color: #39dbc9; }
+    button.danger { background: #392426; border-color: #634044; color: #ffb6b6; }
+    .dropzone {
+      background: #151719; border-color: #41494d; border-radius: 8px;
+      color: #aab2b5; padding: 16px 12px;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: #20d6c20c; }
+    .ref-item, .video-row { border-color: #353b3f; background: #222629; }
+    .video-row { padding: 8px; }
+    .video-meta { color: #899398; }
+    .field-val { color: #5ce6d7; }
+    input[type="range"] { accent-color: var(--accent); }
+    input[type="text"], select {
+      background: #151719; border-color: #3b4246; color: #edf1f2; border-radius: 7px;
+    }
+    input[type="text"]:focus, select:focus { outline: 2px solid #20d6c240; border-color: var(--accent); }
+    .toggle-row { background: #222629; border: 1px solid #32383c; }
+    .toggle-row input[type="checkbox"] { accent-color: var(--accent); }
+    .chip { background: #25292c; border-color: #3a4145; color: #b5bec2; }
+    .chip.active { background: #123c39; border-color: #168f83; color: #75f0e2; }
+    .chip.custom { background: #3b3322; border-color: #76602b; color: #f5d47a; }
+    .tab-btn { background: #24282b; border-color: #373e42; color: #aab3b7; }
+    .tab-btn.active { background: #19bfae; border-color: #19bfae; color: #071a18; }
+    .progress-track { background: #101213; border-color: #343a3e; }
+    .progress-fill { background: linear-gradient(90deg,#13b8a7,#58e6d7); }
+    .log-box { background: #111315; border-color: #333a3e; }
+    .clip-card { background: #202427; border-color: #353b3f; border-radius: 9px; }
+    .clip-media { background: #090a0b; }
+    .play-circle { background: #15191bcc; border-color: #eaf4f3; }
+    .badge { background: #143a37; border-color: #23655f; color: #84e9df; }
+    .badge.good { background: #18382a; border-color: #2d6847; color: #a5efbd; }
+    .empty-state { background: #171a1c; border-color: #394044; }
+    .toast { background: #242a2c; border-color: #465255; }
+    code { color: #76e8dc; }
+    @media (max-width: 1120px) {
+      header { flex-wrap: wrap; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 650px) {
+      header { padding: 10px 14px; }
+      .header-actions { width: 100%; }
+      .layout { padding: 14px 12px 24px; }
+      .row-2 { gap: 8px; }
+    }
+    @media (max-width: 780px) {
+      body { padding-left:0; padding-top:58px; }
+      body.sidebar-collapsed { padding-left:0; }
+      .global-sidebar, body.sidebar-collapsed .global-sidebar { inset:0 0 auto 0;width:auto;height:58px;padding:7px 12px;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;border-right:0;border-bottom:1px solid #2c3438; }
+      .global-sidebar-top, body.sidebar-collapsed .global-sidebar-top { flex-direction:row;gap:8px; }
+      .global-brand { font-size:0;gap:0; }
+      .global-mark { width:32px;height:32px; }
+      .global-nav { display:flex;gap:3px; }
+      .global-nav a, body.sidebar-collapsed .global-nav a { padding:8px 9px;font-size:0;gap:0; }
+      body:not(.sidebar-collapsed) .global-nav a { font-size:10px;gap:5px; }
+      .global-nav .nav-icon { width:auto; }
+      .global-sidebar-note { display:none; }
+    }
+    /* Editor arrangement: media library, source monitor, inspector, clip tray */
+    body { height: 100vh; overflow: hidden; }
+    .layout {
+      height: calc(100vh - 66px); min-height: 0; max-width: none;
+      padding: 12px; gap: 10px;
+      grid-template-columns: minmax(220px, 24%) minmax(300px, 1fr) minmax(280px, 24%);
+      grid-template-rows: minmax(300px, 1fr) minmax(170px, var(--clips-height,34%));
+      grid-template-areas: "media preview inspector" "clips clips inspector";
+      align-items: stretch;
+    }
+    .media-library, .editor-inspector { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 9px; }
+    .media-library { grid-area: media; }
+    .editor-inspector { grid-area: inspector; height: 100%; }
+    .media-library > .card, .editor-inspector > .card { flex: 0 0 auto; }
+    .media-library > .card:nth-child(2) {
+      min-height: 260px;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #project-media-card.dragover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(32, 214, 194, 0.25);
+    }
+    #project-media-card.has-videos #vid-subtext,
+    #project-media-card.has-videos #vid-drop,
+    #ref-photos-card.has-refs #ref-subtext,
+    #ref-photos-card.has-refs #ref-drop {
+      display: none;
+    }
+    #ref-photos-card.dragover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(32, 214, 194, 0.25);
+    }
+    .editor-preview { grid-area: preview; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .preview-viewport {
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      display: grid;
+      place-items: center;
+      container-type: size;
+      overflow: hidden;
+    }
+    .preview-stage {
+      width: min(100cqw, calc(100cqh * 16 / 9));
+      height: min(100cqh, calc(100cqw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      display: grid;
+      place-items: center;
+      background: #080a0b;
+      border: 1px solid #30373a;
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    .preview-stage video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .preview-placeholder { text-align: center; color: #8e999d; padding: 20px; }
+    .preview-placeholder strong { display: block; color: #c8d0d2; margin-bottom: 5px; }
+    #video-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      min-height: 190px;
+      max-height: 55vh;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      align-content: start;
+      padding-right: 4px;
+    }
+    .video-card {
+      position: relative; min-width: 0; border: 1px solid #363e42; border-radius: 7px;
+      background: #171a1c; overflow: hidden; cursor: pointer;
+      display: flex; flex-direction: column;
+    }
+    .video-card.active { border: 2px solid #32ddca; box-shadow: 0 0 0 1px #32ddca33; }
+    .video-card-preview { aspect-ratio: 16/9; min-height: 88px; flex-shrink: 0; background: #090b0c; }
+    .video-card-preview video, .video-card-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .clip-card.active { border: 2px solid #32ddca; box-shadow: 0 0 0 1px #32ddca33; }
+    .project-bar {
+      display: flex; align-items: center; gap: 6px; padding: 3px 6px;
+      background: #202427; border: 1px solid #353b3f; border-radius: 8px;
+      max-width: 430px; min-width: 0;
+    }
+    .project-bar select {
+      background: transparent; border: none; color: #e8eff1; font-size: 12px;
+      padding: 3px 4px; max-width: 210px; min-width: 110px; cursor: pointer;
+    }
+    .project-bar select:focus { outline: none; }
+    .folder-path-chip {
+      font-size: 11px; color: #8be7dd; background: #132524; border: 1px solid #204945;
+      border-radius: 6px; padding: 4px 8px; margin-bottom: 8px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bg-safe-note {
+      font-size: 11px; color: #7ae5d9; margin-top: 6px; display: none;
+    }
+    .video-card-info { padding: 6px 7px; }
+    .video-card-name { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .video-card-meta { display: block; margin-top: 3px; color: #8e999d; font-size: 10px; }
+    .video-card input { position: absolute; top: 7px; left: 7px; accent-color: #28d8c5; z-index: 1; }
+    .video-card .delete-video { position: absolute; top: 4px; right: 4px; padding: 1px 6px; z-index: 1; }
+    .linked-tag {
+      position: absolute; left: 6px; bottom: 44px; font-size: 9.5px; font-weight: 700;
+      padding: 1px 5px; border-radius: 4px; background: rgba(18, 60, 57, 0.9);
+      border: 1px solid #168f83; color: #75f0e2; z-index: 1;
+    }
+    .clips-gallery { grid-area: clips; min-height: 0; overflow: hidden; position: relative; }
+    .clips-gallery .card-header { flex-wrap: nowrap; gap: 8px; margin-bottom: 7px; overflow-x: auto; scrollbar-width: thin; }
+    .clips-gallery .tabs {
+      flex: 0 0 auto; flex-wrap: nowrap; gap: 3px; margin: 0; padding: 3px;
+      border: 1px solid #343b3e; border-radius: 8px; background: #111416;
+    }
+    .clips-gallery .tab-btn {
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      padding: 5px 9px; border: 1px solid transparent; border-radius: 6px;
+      background: transparent; color: #aab5b8; font-size: 10px; font-weight: 600;
+      transition: color .14s, background .14s, border-color .14s, box-shadow .14s;
+    }
+    .clips-gallery .tab-btn:hover { background: #252c2f; color: #f1f6f6; }
+    .clips-gallery .tab-btn:focus-visible { outline: 2px solid #69e9dd; outline-offset: 1px; }
+    .clips-gallery .tab-btn.active {
+      background: linear-gradient(180deg,#28d9c6,#16ae9f); border-color: #4de4d5;
+      color: #06201e; box-shadow: 0 2px 8px #20d6c244; font-weight: 750;
+    }
+    .tab-count {
+      min-width: 18px; padding: 1px 5px; border-radius: 999px;
+      background: #30383b; color: #d3dcde; font-size: 9px; text-align: center;
+    }
+    .tab-btn.active .tab-count { background: #087e74; color: #eafffd; }
+    .clip-toolbar { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+    .clip-toolbar button, .clip-toolbar select { white-space: nowrap; padding: 5px 7px; font-size: 10px; }
+    .toolbar-group {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px;
+      border-radius: 6px; background: #141719; border: 1px solid #30373b;
+    }
+    .toolbar-group button { padding: 4px 6px; font-size: 10px; border-color: transparent; background: transparent; }
+    .toolbar-group button:hover:not(:disabled) { background: #262c30; border-color: #3f484d; }
+    .clip-mark-check {
+      position: absolute; top: 6px; right: 6px; width: 15px; height: 15px;
+      accent-color: #20d6c2; cursor: pointer; z-index: 3; margin: 0;
+    }
+    .clip-blur-tags {
+      position: absolute; left: 6px; bottom: 6px; display: flex; gap: 4px; z-index: 2; pointer-events: none;
+    }
+    .clip-blur-tag {
+      font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+      background: rgba(16, 48, 45, 0.92); border: 1px solid #20d6c2; color: #7ef4e7;
+    }
+    .clip-card.marked { border-color: #20d6c2; box-shadow: inset 0 0 0 1px #20d6c255; }
+    .clips-gallery #clips-container { height: calc(100% - 47px); overflow: auto; }
+    .clips-gallery .clips-grid { grid-template-columns: repeat(auto-fill,minmax(145px,165px)); gap: 8px; align-content: start; }
+    .clips-gallery .clip-card { border-radius: 7px; }
+    .clips-gallery .clip-media { aspect-ratio: 16/9; }
+    .clips-gallery .clip-body { padding: 6px 7px; gap: 4px; }
+    .clips-gallery .clip-title { font-size: 10px; }
+    .clips-gallery .clip-sub { font-size: 9px; }
+    .clips-gallery .clip-actions { margin-top: 1px; }
+    .clips-gallery .clip-actions a { font-size: 10px !important; }
+    .clips-gallery .clip-actions button { padding: 3px 6px; font-size: 9px; }
+    @media (max-width: 900px) {
+      body { height: auto; min-height: 100vh; overflow: auto; }
+      .layout {
+        height: auto; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr);
+        grid-template-rows: minmax(340px,55vh) minmax(340px,auto) minmax(320px,auto);
+        grid-template-areas: "media preview" "inspector inspector" "clips clips";
+      }
+      .editor-inspector { grid-column: 1 / -1; }
+      .editor-inspector > .card { flex: 0 0 auto; }
+      .clips-gallery { min-height: 320px; }
+    }
+    @media (max-width: 650px) {
+      .layout {
+        grid-template-columns: minmax(0,1fr);
+        grid-template-rows: minmax(260px,45vh) minmax(250px,40vh) auto minmax(300px,45vh);
+        grid-template-areas: "preview" "media" "inspector" "clips";
+      }
+      .editor-inspector { grid-column: 1; }
+    }
+    /* Compact inspector and Filmora-style adjustable panel dividers */
+    .layout {
+      position: relative;
+      grid-template-columns: clamp(210px,var(--media-width,24%),32vw) minmax(300px,1fr) clamp(270px,var(--inspector-width,24%),34vw);
+    }
+    .editor-inspector {
+      overflow: hidden; gap: 0; background: #171a1c; border: 1px solid #30373a;
+      border-radius: 9px; padding: 0;
+    }
+    .inspector-content { min-height: 0; flex: 1; overflow: auto; padding: 8px; }
+    .inspector-content > .card { padding: 10px 11px; margin-bottom: 7px; border-radius: 7px; }
+    .inspector-content .card-header { gap: 6px; margin-bottom: 7px; }
+    .inspector-content .card-title { font-size: 10px; letter-spacing: .06em; }
+    .inspector-content .subtext { font-size: 10px; margin-bottom: 7px; }
+    .inspector-content .setting-group { gap: 8px; }
+    .inspector-content .field { gap: 2px; }
+    .inspector-content .field-top,
+    .inspector-content .field > span,
+    .inspector-content .toggle-row { font-size: 11px !important; }
+    .inspector-content .field-hint { font-size: 9px; line-height: 1.3; }
+    .inspector-content .toggle-row { padding: 6px 8px; border-radius: 6px; }
+    .inspector-content .chip { padding: 4px 8px; font-size: 10px; }
+    .inspector-content .row-2 { gap: 7px; }
+    .inspector-content select,
+    .inspector-content input[type="text"] { min-width: 0; padding: 5px 7px; font-size: 11px; }
+    .inspector-content button { padding: 5px 8px; font-size: 10px; }
+    .inspector-content .log-box { height: clamp(130px,24vh,240px); min-height: 100px; max-height: min(52vh,520px); resize: vertical; overflow: auto; margin-top: 7px; padding: 7px; font-size: 9px; cursor: auto; }
+    .inspector-content .progress-wrap { margin-top: 8px; }
+    .inspector-content .progress-track { height: 7px; }
+    .inspector-content .progress-meta { font-size: 10px; margin-top: 4px; }
+    .inspector-content .run-bar { align-items: flex-start; }
+    .inspector-content .run-bar .subtext { display: none; }
+    .extract-dock {
+      flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+      padding: 10px; border-top: 1px solid #363d40; background: #1c2022;
+      box-shadow: 0 -8px 18px #0005; z-index: 2;
+    }
+    .extract-dock button { min-height: 36px; }
+    .extract-dock #btn-start { flex: 1; }
+    .panel-splitter {
+      position: absolute; z-index: 8; width: 9px; cursor: col-resize; touch-action: none;
+      background: transparent; transform: translateX(-50%);
+    }
+    .panel-splitter::after {
+      content: ''; position: absolute; inset: 0 3px; background: #586266; opacity: .45; transition: opacity .15s,background .15s;
+    }
+    .panel-splitter:hover::after, .panel-splitter.dragging::after { opacity: 1; background: #3bdcc9; }
+    .media-splitter { left: var(--media-split,24%); top: 0; height: calc(100% - var(--clips-height,34%) - 22px); }
+    .inspector-splitter { right: calc(var(--inspector-width,24%) - 5px); top: 0; height: 100%; }
+    .clips-resizer {
+      position: absolute; z-index: 10; left: 8px; right: 8px; top: 0; height: 9px;
+      cursor: row-resize; touch-action: none;
+    }
+    .clips-resizer::after {
+      content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 2px;
+      background: #596367; opacity: .7; transition: background .15s,opacity .15s;
+    }
+    .clips-resizer:hover::after, .clips-resizer.dragging::after { background: #3bdcc9; opacity: 1; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); }
+      .editor-inspector { overflow: visible; background: transparent; border: 0; border-radius: 0; padding: 0; gap: 0; }
+      .inspector-content { overflow: visible; padding: 0; }
+      .extract-dock { position: sticky; bottom: 0; border: 1px solid #363d40; border-radius: 8px; }
+      .panel-splitter, .clips-resizer { display: none; }
+    }
+    @media (max-width: 650px) {
+      .layout { grid-template-columns: minmax(0,1fr); }
+    }
+  </style>
+</head>
+<body class="sidebar-collapsed">
+  <aside class="global-sidebar">
+    <div class="global-sidebar-top"><a class="global-brand" href="/dashboard"><span class="global-mark"><img src="/favicon.svg" alt="" /></span>Kataclip AI</a><button class="sidebar-toggle" type="button" aria-label="Expand navigation sidebar" aria-expanded="false" title="Expand sidebar" onclick="toggleGlobalSidebar()">›</button></div>
+    <nav class="global-nav" aria-label="Main navigation">
+      <a href="/dashboard"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="active" href="/workstation"><span class="nav-icon">▣</span>Workstation</a>
+      <a href="/editor"><span class="nav-icon">▤</span>Editor</a>
+    </nav>
+    <div class="global-sidebar-note">Cut source videos in Workstation, then align and refine each project in Editor.</div>
+  </aside>
+  <header>
+    <div class="brand">
+      <div class="brand-icon"><img src="/favicon.svg" alt="" /></div>
+      <div>
+        <h1>Kataclip AI</h1>
+        <span>AI Editing Workspace · Solo Clips &amp; Lifestyle B-Roll</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="/dashboard" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:7px;background:#283439;color:#dffbf7;border:1px solid #405055;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;" title="View current and queued projects">Project Dashboard</a>
+      <a href="/editor" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:7px;background:#19bfae;color:#071a18;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;" title="Open Clipchamp-style Linear Voiceover Editor">Open Editor &#8594;</a>
+      <div class="project-bar" title="Each person's folder holds their downloaded videos and saves reference_faces/, solo_clips/, and broll_clips/ inside it">
+        <button class="sm primary" id="btn-load-folder" onclick="browseProjectFolder()">Load Folder</button>
+        <select id="recent-folders-select" onchange="selectProjectFolder(this.value)" title="Switch active person folder"></select>
+      </div>
+      <span class="pill"><span class="dot" id="ffmpeg-dot"></span>FFmpeg</span>
+      <span class="pill"><span class="dot" id="job-dot"></span><span id="job-pill-text">Idle</span></span>
+      <button class="sm" onclick="openFolder('reference_faces')">reference_faces</button>
+      <button class="sm" onclick="openFolder('voiceovers')">Voiceovers</button>
+      <button class="sm" onclick="openFolder('scripts')">Scripts</button>
+      <button class="sm" onclick="openFolder('project')">Videos Folder</button>
+      <button class="sm" onclick="openFolder('solo_clips')">solo_clips</button>
+      <button class="sm" onclick="openFolder('broll_clips')">broll_clips</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT COLUMN: Inputs & Settings -->
+    <div class="col">
+      <!-- Reference Photos -->
+      <section class="card" id="ref-photos-card">
+        <div class="card-header">
+          <h2 class="card-title">1. Target Reference Photos</h2>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="sm" onclick="document.getElementById('ref-input').click()" title="Add reference photos">+ Add</button>
+            <button class="sm" id="btn-check-refs" onclick="checkReferences()">Verify Faces</button>
+            <button class="sm" onclick="loadReferences()">Refresh</button>
+          </div>
+        </div>
+        <p class="subtext" id="ref-subtext">Add 1–5 clear photos of your subject (front + 3/4 podcast angle). Only needed when Solo Person extraction is on.</p>
+        <input id="ref-input" type="file" accept="image/*" multiple hidden />
+        <div class="dropzone" id="ref-drop" onclick="document.getElementById('ref-input').click()">
+          Drop reference photos here or click to browse (.jpg, .png, .webp)
+        </div>
+        <div class="ref-grid" id="ref-grid"></div>
+      </section>
+
+      <!-- Raw Videos -->
+      <section class="card" id="project-media-card">
+        <div class="card-header">
+          <h2 class="card-title">Project Media (<span id="vid-count">0</span>)</h2>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="sm" onclick="importVideosNoCopy()" title="Link additional videos without copying">+ Import</button>
+            <button class="sm" id="btn-media-load-folder" onclick="browseProjectFolder()" title="Choose a person's video folder">Load</button>
+            <button class="sm" onclick="openFolder('project')" title="Open active video folder in Explorer">Folder</button>
+            <button class="sm" id="btn-refresh-videos" onclick="refreshVideos()" title="Scan folder for newly downloaded videos">Refresh</button>
+          </div>
+        </div>
+        <div class="folder-path-chip" id="active-folder-path" title="">Loading folder...</div>
+        <p class="subtext" id="vid-subtext">Videos are referenced in place. New videos are detected and queued during extraction. Files in <code>voiceovers/</code> and <code>scripts/</code> load into the Editor automatically.</p>
+        <div class="dropzone" id="vid-drop" onclick="importVideosNoCopy()">
+          <strong>+ Import Videos (No Copy)</strong><br/>
+          <span style="font-size:11.5px;">Click to link original files (zero copies) &middot; or drag &amp; drop videos here</span>
+        </div>
+        <div class="video-list" id="video-list"></div>
+      </section>
+
+      <!-- Lifestyle B-Roll AI -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">3. Lifestyle B-Roll AI (CLIP)</h2>
+          <button class="sm" onclick="saveSettings()">Save</button>
+        </div>
+        <div class="setting-group">
+          <div class="toggle-row">
+            <div>
+              <strong>Extract Solo Person Clips</strong>
+            </div>
+            <input type="checkbox" id="cfg-extract_solo" checked />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Extract Lifestyle B-Roll Scenes</strong>
+            </div>
+            <input type="checkbox" id="cfg-extract_broll" checked />
+          </div>
+
+          <div class="field">
+            <span style="font-size:13px;margin-bottom:4px;">Select B-Roll Topics:</span>
+            <div class="chip-wrap" id="preset-chips"></div>
+          </div>
+
+          <div class="field">
+            <span style="font-size:13px;">Custom Topics (e.g. helicopter, penthouse, cash):</span>
+            <div class="chip-wrap" id="custom-chips"></div>
+            <div class="custom-input-row">
+              <input type="text" id="custom-topic-input" placeholder="Type a custom scene (e.g. gold chain)..." onkeydown="if(event.key==='Enter'){addCustomTopic();}" />
+              <button class="sm" onclick="addCustomTopic()">+ Add</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <span>B-Roll Confidence Strictness</span>
+              <span class="field-val" id="val-broll-sim">0.23</span>
+            </div>
+            <input type="range" id="cfg-broll_similarity_threshold" min="0.18" max="0.34" step="0.01" value="0.23" />
+            <span class="field-hint">Lower = catches more driving cars &amp; jet exteriors; higher = stricter matches.</span>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <div class="field-top">
+                <span>Max B-Roll Segment (s)</span>
+                <span class="field-val" id="val-broll-max">10.0s</span>
+              </div>
+              <input type="range" id="cfg-broll_max_duration" min="3" max="15" step="0.5" value="10" />
+            </div>
+            <div class="field">
+              <span style="font-size:13px;">Max B-Roll / Scene</span>
+              <select id="cfg-broll_max_chunks_per_scene">
+                <option value="1">1 clip</option>
+                <option value="2">2 clips</option>
+                <option value="3">3 clips</option>
+                <option value="4" selected>4 clips</option>
+                <option value="6">6 clips</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Keep Full B-Roll Action (Car/Jet + Exit)</strong>
+              <div class="field-hint">Merges consecutive jet/car cuts &amp; subject stepping out into 1 clip (up to Max B-Roll)</div>
+            </div>
+            <input type="checkbox" id="cfg-merge_broll_sequences" checked />
+          </div>
+        </div>
+      </section>
+
+      <!-- Solo & Export Settings -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">4. Solo Face &amp; Export Rules</h2>
+          <button class="sm" onclick="saveSettings()">Save</button>
+        </div>
+
+        <div class="setting-group">
+          <div class="field">
+            <div class="field-top">
+              <span>Face Match Strictness</span>
+              <span class="field-val" id="val-sim">0.42</span>
+            </div>
+            <input type="range" id="cfg-similarity_threshold" min="0.28" max="0.65" step="0.01" value="0.42" />
+            <span class="field-hint">Lower = catches more side angles; higher = stricter identity match.</span>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <span>Min Face Size (% of Frame)</span>
+              <span class="field-val" id="val-face">2.0%</span>
+            </div>
+            <input type="range" id="cfg-min_face_area_ratio" min="0.5" max="10.0" step="0.25" value="2.0" />
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <div class="field-top">
+                <span>Min Clip (sec)</span>
+                <span class="field-val" id="val-mindur">3.0s</span>
+              </div>
+              <input type="range" id="cfg-min_clip_duration" min="1.0" max="6.0" step="0.5" value="3.0" />
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <span>Max Solo Clip (s)</span>
+                <span class="field-val" id="val-maxdur">5.0s</span>
+              </div>
+              <input type="range" id="cfg-max_clip_duration" min="3.0" max="20.0" step="0.5" value="5.0" />
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Strict Solo Only</strong>
+            </div>
+            <input type="checkbox" id="cfg-strict_solo" checked />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Skip Still Images / Slideshows</strong>
+            </div>
+            <input type="checkbox" id="cfg-skip_still_images" checked />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Blur / Focus Filter</strong>
+              <div class="field-hint">Skip out-of-focus or motion-blurred faces</div>
+            </div>
+            <input type="checkbox" id="cfg-enable_sharpness_filter" checked />
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <span>Min Face Sharpness</span>
+              <span class="field-val" id="val-sharp">45</span>
+            </div>
+            <input type="range" id="cfg-min_sharpness" min="15" max="150" step="5" value="45" />
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <span style="font-size:13px;">Long Unbroken Shots</span>
+              <select id="cfg-long_shot_mode">
+                <option value="chunks">Split into chunks</option>
+                <option value="best_single">Best single window</option>
+              </select>
+            </div>
+            <div class="field">
+              <span style="font-size:13px;">Max Chunks / Scene</span>
+              <select id="cfg-max_chunks_per_scene">
+                <option value="1">1 clip</option>
+                <option value="2">2 clips</option>
+                <option value="3">3 clips</option>
+                <option value="5" selected>5 clips</option>
+                <option value="10">10 clips</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Auto-Keep Best &amp; Remove Stills</strong>
+              <div class="field-hint">Picks best diverse clips per source video (podcast, walking, tour) &amp; deletes still-image slideshows</div>
+            </div>
+            <input type="checkbox" id="cfg-enable_smart_curation" checked />
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <span style="font-size:13px;">Best Clips / Source Video</span>
+              <select id="cfg-max_clips_per_source">
+                <option value="2">Best 2 / video</option>
+                <option value="3" selected>Best 3 / video</option>
+                <option value="4">Best 4 / video</option>
+                <option value="5">Best 5 / video</option>
+                <option value="6">Best 6 / video</option>
+                <option value="0">Unlimited</option>
+              </select>
+            </div>
+            <div class="field">
+              <span style="font-size:13px;">Max Clips / Same Setup</span>
+              <select id="cfg-max_clips_per_setup">
+                <option value="2">2 best clips</option>
+                <option value="3" selected>3 best clips</option>
+                <option value="4">4 best clips</option>
+                <option value="5">5 best clips</option>
+                <option value="6">6 best clips</option>
+                <option value="8">8 best clips</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <span>Same-Scene Grouping</span>
+              <span class="field-val" id="val-setup-sim">0.86</span>
+            </div>
+            <input type="range" id="cfg-setup_similarity_threshold" min="0.76" max="0.95" step="0.01" value="0.86" />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Mute Original Audio</strong>
+            </div>
+            <input type="checkbox" id="cfg-strip_audio" checked />
+          </div>
+
+          <div class="field">
+            <span style="font-size:13px;">Subtitle Blur (AI Word Tracking)</span>
+            <select id="cfg-caption_blur_mode">
+              <option value="off" selected>Off — Inspect First (Use Blur Subs Button)</option>
+              <option value="auto">Auto-Blur During Extract (AI Word Tracking)</option>
+            </select>
+            <span class="field-hint">Recommended: keep Off so extracted clips stay 100% untouched, then click <strong>Blur Subs</strong> on any clip that needs it (with 1-click Undo).</span>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <span style="font-size:13px;">Export Mode</span>
+              <select id="cfg-export_mode">
+                <option value="accurate">Frame-Accurate H.264 (Filmora)</option>
+                <option value="copy">Instant Stream Copy</option>
+              </select>
+            </div>
+            <div class="field">
+              <span style="font-size:13px;">CPU Scan Speed</span>
+              <select id="cfg-scene_downscale">
+                <option value="1">Full Res (Slower)</option>
+                <option value="2" selected>Balanced (2x Faster)</option>
+                <option value="3">Fast (3x Faster)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Run Progress + Extracted Clips Gallery -->
+    <div class="col">
+      <!-- Run Control -->
+      <section class="card">
+        <div class="run-bar">
+          <div>
+            <h2 class="card-title" style="margin-bottom:4px;">Run Extraction (Single Pass)</h2>
+            <span class="subtext" style="margin:0;">Extracts Solo Person → <code>solo_clips/</code> &amp; Lifestyle B-Roll → <code>broll_clips/&lt;topic&gt;/</code>.</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="primary" id="btn-start" onclick="startExtraction()">Extract Clips</button>
+            <button class="danger" id="btn-cancel" onclick="cancelExtraction()" style="display:none;">Cancel</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="progress-msg">Ready. Choose a person's folder, reference photo(s), and click Extract Clips.</span>
+            <span id="progress-stats">0% &middot; 0 clips</span>
+          </div>
+          <div class="bg-safe-note" id="bg-safe-note">&#9679; Running safely in background — refreshing or closing this page will NOT cancel extraction.</div>
+        </div>
+
+        <div class="log-box" id="log-box" title="Drag the lower edge to expand the activity log">
+          <div class="log-line">Activity log will appear here when extraction starts...</div>
+        </div>
+      </section>
+
+      <!-- Clips Gallery -->
+      <section class="card" style="flex:1;">
+        <div class="card-header">
+          <div class="tabs" id="clip-tabs" role="group" aria-label="Filter extracted clips"></div>
+          <div class="clip-toolbar">
+            <select id="clip-sort" onchange="renderClips()">
+              <option value="newest">Sort: Newest</option>
+              <option value="quality">Sort: Highest Quality</option>
+              <option value="similarity">Sort: Best Match</option>
+              <option value="duration">Sort: Longest</option>
+            </select>
+            <button class="sm" id="btn-mark-clips" onclick="toggleMarkAllClips()" title="Mark or unmark all clips in this tab">Mark All</button>
+            <div class="toolbar-group" title="Logo Blur (exact logo shape &amp; size)">
+              <button class="sm" id="btn-blur-logos" onclick="runClipBlur('logos','blur')">Blur Logos</button>
+              <button class="sm" id="btn-unblur-logos" onclick="runClipBlur('logos','unblur')">Unblur Logos</button>
+            </div>
+            <div class="toolbar-group" title="Subtitle Blur (dynamic AI word tracking)">
+              <button class="sm" id="btn-blur-subs" onclick="runClipBlur('subtitles','blur')">Blur Subs</button>
+              <button class="sm" id="btn-unblur-subs" onclick="runClipBlur('subtitles','unblur')">Unblur Subs</button>
+            </div>
+            <button class="sm" id="btn-curate" onclick="curateClipsNow()" title="Keep top quality clips per distinct visual setup and remove repetitive duplicates">Keep Best</button>
+            <button class="sm" onclick="openFolder('solo_clips')">Open solo_clips</button>
+            <button class="sm" onclick="openFolder('broll_clips')">Open broll_clips</button>
+            <button class="sm danger" onclick="clearClips()">Clear Tab</button>
+          </div>
+        </div>
+
+        <div id="clips-container"></div>
+      </section>
+    </div>
+
+    <section class="card editor-preview">
+      <div class="preview-viewport">
+        <div class="preview-stage" id="preview-stage">
+          <div class="preview-placeholder"><strong>Preview Monitor</strong>Click any video in Project Media or any extracted clip below to watch it here.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let allClips = [];
+    let markedClips = new Set();
+    let allVideos = [];
+    let selectedVideos = new Set();
+    let knownVideoNames = new Set();
+    let activeVideo = '';
+    let activeClipName = '';
+    let activeProjectFolder = '';
+    let presets = [];
+    let activePresetKeys = new Set(['cars_and_jets', 'concerts']);
+    let customTopics = [];
+    let activeTab = 'all';
+    let pollTimer = null;
+    let folderInputTimer = null;
+    let handoffRetryTimer = null;
+    let folderInputSyncing = false;
+    let knownReferenceSignature = '';
+    let wasRunning = false;
+    let lastRenderedClipsCount = -1;
+    let activeUploads = 0;
+
+    window.addEventListener('beforeunload', (e) => {
+      if (activeUploads > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function fmtTime(sec) {
+      if (!sec || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) {
+        let detail = res.statusText;
+        try { const j = await res.json(); detail = j.detail || detail; } catch {}
+        throw new Error(detail);
+      }
+      return res.json();
+    }
+
+    function bindRange(id, labelId, formatter) {
+      const input = document.getElementById(id);
+      const label = document.getElementById(labelId);
+      const sync = () => { label.textContent = formatter(parseFloat(input.value)); };
+      input.addEventListener('input', sync);
+      sync();
+    }
+    bindRange('cfg-similarity_threshold', 'val-sim', v => v.toFixed(2));
+    bindRange('cfg-min_face_area_ratio', 'val-face', v => `${v.toFixed(1)}%`);
+    bindRange('cfg-min_clip_duration', 'val-mindur', v => `${v.toFixed(1)}s`);
+    bindRange('cfg-max_clip_duration', 'val-maxdur', v => `${v.toFixed(1)}s`);
+    bindRange('cfg-min_sharpness', 'val-sharp', v => `${Math.round(v)}`);
+    bindRange('cfg-broll_similarity_threshold', 'val-broll-sim', v => v.toFixed(2));
+    bindRange('cfg-broll_max_duration', 'val-broll-max', v => `${v.toFixed(1)}s`);
+    bindRange('cfg-setup_similarity_threshold', 'val-setup-sim', v => v.toFixed(2));
+
+    function renderTopicChips() {
+      const pWrap = document.getElementById('preset-chips');
+      pWrap.innerHTML = presets.map(p => {
+        const active = activePresetKeys.has(p.key) ? 'active' : '';
+        return `<span class="chip ${active}" onclick="togglePreset('${p.key}')">${active ? '&#10003; ' : ''}${p.label}</span>`;
+      }).join('');
+
+      const cWrap = document.getElementById('custom-chips');
+      if (!customTopics.length) {
+        cWrap.innerHTML = '';
+      } else {
+        cWrap.innerHTML = customTopics.map((t, idx) =>
+          `<span class="chip custom">${t} <span class="x" onclick="removeCustomTopic(${idx})">&times;</span></span>`
+        ).join('');
+      }
+    }
+
+    function togglePreset(key) {
+      if (activePresetKeys.has(key)) activePresetKeys.delete(key);
+      else activePresetKeys.add(key);
+      renderTopicChips();
+    }
+
+    function addCustomTopic() {
+      const inp = document.getElementById('custom-topic-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!customTopics.some(t => t.toLowerCase() === val.toLowerCase())) {
+        customTopics.push(val);
+        renderTopicChips();
+      }
+      inp.value = '';
+    }
+
+    function removeCustomTopic(idx) {
+      customTopics.splice(idx, 1);
+      renderTopicChips();
+    }
+
+    function collectConfig() {
+      const checkedVids = allVideos.length > 0 && selectedVideos.size < allVideos.length
+        ? Array.from(selectedVideos)
+        : [];
+      return {
+        extract_solo: document.getElementById('cfg-extract_solo').checked,
+        extract_broll: document.getElementById('cfg-extract_broll').checked,
+        broll_topics: Array.from(activePresetKeys),
+        custom_broll_topics: [...customTopics],
+        broll_similarity_threshold: parseFloat(document.getElementById('cfg-broll_similarity_threshold').value),
+        broll_max_duration: parseFloat(document.getElementById('cfg-broll_max_duration').value),
+        broll_max_chunks_per_scene: parseInt(document.getElementById('cfg-broll_max_chunks_per_scene').value, 10),
+        merge_broll_sequences: document.getElementById('cfg-merge_broll_sequences').checked,
+        similarity_threshold: parseFloat(document.getElementById('cfg-similarity_threshold').value),
+        min_face_area_ratio: parseFloat(document.getElementById('cfg-min_face_area_ratio').value) / 100.0,
+        min_clip_duration: parseFloat(document.getElementById('cfg-min_clip_duration').value),
+        max_clip_duration: parseFloat(document.getElementById('cfg-max_clip_duration').value),
+        strict_solo: document.getElementById('cfg-strict_solo').checked,
+        skip_still_images: document.getElementById('cfg-skip_still_images').checked,
+        enable_sharpness_filter: document.getElementById('cfg-enable_sharpness_filter').checked,
+        min_sharpness: parseFloat(document.getElementById('cfg-min_sharpness').value),
+        long_shot_mode: document.getElementById('cfg-long_shot_mode').value,
+        max_chunks_per_scene: parseInt(document.getElementById('cfg-max_chunks_per_scene').value, 10),
+        strip_audio: document.getElementById('cfg-strip_audio').checked,
+        export_mode: document.getElementById('cfg-export_mode').value,
+        caption_blur_mode: document.getElementById('cfg-caption_blur_mode').value,
+        scene_downscale: parseInt(document.getElementById('cfg-scene_downscale').value, 10),
+        enable_smart_curation: document.getElementById('cfg-enable_smart_curation').checked,
+        max_clips_per_setup: parseInt(document.getElementById('cfg-max_clips_per_setup').value, 10),
+        max_clips_per_source: parseInt(document.getElementById('cfg-max_clips_per_source').value, 10),
+        setup_similarity_threshold: parseFloat(document.getElementById('cfg-setup_similarity_threshold').value),
+        selected_videos: checkedVids,
+      };
+    }
+
+    function applyConfig(cfg) {
+      document.getElementById('cfg-extract_solo').checked = cfg.extract_solo !== false;
+      document.getElementById('cfg-extract_broll').checked = cfg.extract_broll !== false;
+      const rawTopics = cfg.broll_topics || ['cars_and_jets', 'concerts'];
+      activePresetKeys = new Set(
+        rawTopics.map(k => (k === 'private_jets' || k === 'cars') ? 'cars_and_jets' : k)
+      );
+      customTopics = Array.isArray(cfg.custom_broll_topics) ? [...cfg.custom_broll_topics] : [];
+      renderTopicChips();
+
+      document.getElementById('cfg-broll_similarity_threshold').value = cfg.broll_similarity_threshold ?? 0.23;
+      document.getElementById('cfg-broll_max_duration').value = cfg.broll_max_duration ?? 10.0;
+      document.getElementById('cfg-broll_max_chunks_per_scene').value = String(cfg.broll_max_chunks_per_scene ?? 4);
+      document.getElementById('cfg-merge_broll_sequences').checked = cfg.merge_broll_sequences !== false;
+
+      document.getElementById('cfg-similarity_threshold').value = cfg.similarity_threshold ?? 0.36;
+      document.getElementById('cfg-min_face_area_ratio').value = ((cfg.min_face_area_ratio ?? 0.012) * 100).toFixed(2);
+      document.getElementById('cfg-min_clip_duration').value = cfg.min_clip_duration ?? 2.0;
+      document.getElementById('cfg-max_clip_duration').value = cfg.max_clip_duration ?? 5.0;
+      document.getElementById('cfg-strict_solo').checked = cfg.strict_solo !== false;
+      document.getElementById('cfg-skip_still_images').checked = cfg.skip_still_images !== false;
+      document.getElementById('cfg-enable_sharpness_filter').checked = cfg.enable_sharpness_filter !== false;
+      document.getElementById('cfg-min_sharpness').value = cfg.min_sharpness ?? 28;
+      document.getElementById('cfg-long_shot_mode').value = cfg.long_shot_mode || 'chunks';
+      document.getElementById('cfg-max_chunks_per_scene').value = String(cfg.max_chunks_per_scene ?? 5);
+      document.getElementById('cfg-strip_audio').checked = cfg.strip_audio !== false;
+      document.getElementById('cfg-export_mode').value = cfg.export_mode || 'accurate';
+      document.getElementById('cfg-caption_blur_mode').value = (cfg.caption_blur_mode === 'auto') ? 'auto' : 'off';
+      document.getElementById('cfg-scene_downscale').value = String(cfg.scene_downscale ?? 2);
+      document.getElementById('cfg-enable_smart_curation').checked = cfg.enable_smart_curation !== false;
+      document.getElementById('cfg-max_clips_per_setup').value = String(cfg.max_clips_per_setup ?? 3);
+      document.getElementById('cfg-max_clips_per_source').value = String(cfg.max_clips_per_source ?? 3);
+      document.getElementById('cfg-setup_similarity_threshold').value = cfg.setup_similarity_threshold ?? 0.86;
+      [
+        'cfg-similarity_threshold','cfg-min_face_area_ratio','cfg-min_clip_duration',
+        'cfg-max_clip_duration','cfg-min_sharpness','cfg-broll_similarity_threshold',
+        'cfg-broll_max_duration','cfg-setup_similarity_threshold'
+      ].forEach(id => document.getElementById(id).dispatchEvent(new Event('input')));
+    }
+
+    async function saveSettings() {
+      try {
+        await api('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(collectConfig()),
+        });
+        showToast('Settings saved to config.json');
+      } catch (e) {
+        showToast('Error saving settings: ' + e.message);
+      }
+    }
+
+    async function openFolder(folder) {
+      try {
+        await api('/api/open-folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder }),
+        });
+      } catch (e) {
+        showToast('Could not open folder: ' + e.message);
+      }
+    }
+
+    // --- Reference Photos ---
+    async function loadReferences() {
+      const data = await api('/api/references');
+      const card = document.getElementById('ref-photos-card');
+      const grid = document.getElementById('ref-grid');
+      if (card) card.classList.toggle('has-refs', data.items.length > 0);
+      if (!data.items.length) {
+        grid.innerHTML = '';
+        return;
+      }
+      grid.innerHTML = data.items.map(item => {
+        let badge = '';
+        if (item.checked) {
+          badge = item.has_face
+            ? `<span class="ref-badge ok">Face OK</span>`
+            : `<span class="ref-badge bad" title="${item.error}">No Face</span>`;
+        }
+        return `
+          <div class="ref-item" title="${item.filename}">
+            <img src="${item.url}?t=${Date.now()}" alt="${item.filename}" />
+            ${badge}
+            <button class="ref-del" onclick="deleteReference('${encodeURIComponent(item.filename)}')" title="Remove">&times;</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function uploadFiles(files, endpoint, onDone) {
+      if (!files || !files.length) return;
+      const fd = new FormData();
+      for (const f of files) fd.append('files', f);
+      activeUploads += 1;
+      showToast(`Uploading ${files.length} file(s)...`);
+      try {
+        const res = await fetch(endpoint, { method: 'POST', body: fd });
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          throw new Error(j.detail || res.statusText);
+        }
+        showToast(`Uploaded ${files.length} file(s)`);
+        await onDone();
+      } catch (e) {
+        showToast('Upload failed: ' + e.message);
+      } finally {
+        activeUploads = Math.max(0, activeUploads - 1);
+      }
+    }
+
+    async function checkReferences() {
+      const btn = document.getElementById('btn-check-refs');
+      btn.disabled = true;
+      btn.textContent = 'Checking...';
+      try {
+        const res = await api('/api/references/check', { method: 'POST' });
+        const ok = res.results.filter(r => r.has_face).length;
+        showToast(`Verified: ${ok}/${res.results.length} photo(s) have a clear face`);
+        await loadReferences();
+      } catch (e) {
+        showToast('Face check error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify Faces';
+      }
+    }
+
+    async function deleteReference(encodedName) {
+      await api(`/api/references/${encodedName}`, { method: 'DELETE' });
+      await loadReferences();
+    }
+
+    // --- Per-Person Project Folder ---
+    function folderBasename(pathStr) {
+      if (!pathStr) return 'Default Workspace';
+      const parts = pathStr.replace(/\\/g, '/').replace(/\/+$/, '').split('/');
+      return parts[parts.length - 1] || pathStr;
+    }
+
+    function renderProjectFolderUI(projectFolder, recentFolders) {
+      activeProjectFolder = projectFolder || '';
+      const pathEl = document.getElementById('active-folder-path');
+      if (pathEl) {
+        pathEl.textContent = activeProjectFolder || 'Default workspace (raw_videos)';
+        pathEl.title = `Videos: ${activeProjectFolder}\nOutputs: solo_clips/ & broll_clips/ inside this folder`;
+      }
+
+      const sel = document.getElementById('recent-folders-select');
+      if (sel) {
+        const list = [];
+        if (activeProjectFolder) list.push(activeProjectFolder);
+        for (const f of (recentFolders || [])) {
+          if (f && !list.some(x => x.toLowerCase() === f.toLowerCase())) list.push(f);
+        }
+        sel.innerHTML = list.map(f => {
+          const selected = f.toLowerCase() === activeProjectFolder.toLowerCase() ? 'selected' : '';
+          return `<option value="${encodeURIComponent(f)}" ${selected} title="${f}">${folderBasename(f)}</option>`;
+        }).join('');
+      }
+    }
+
+    async function browseProjectFolder() {
+      const btn = document.getElementById('btn-load-folder');
+      btn.disabled = true;
+      btn.textContent = 'Picking...';
+      try {
+        const res = await api('/api/project/browse', { method: 'POST' });
+        if (res.cancelled) return;
+        await onProjectSwitched(res);
+      } catch (e) {
+        showToast('Could not load folder: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Load Folder';
+      }
+    }
+
+    async function selectProjectFolder(encodedPath) {
+      const folder = decodeURIComponent(encodedPath || '');
+      if (!folder || folder.toLowerCase() === activeProjectFolder.toLowerCase()) return;
+      try {
+        const res = await api('/api/project/select', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder }),
+        });
+        await onProjectSwitched(res);
+      } catch (e) {
+        showToast('Could not switch folder: ' + e.message);
+        const status = await api('/api/status');
+        renderProjectFolderUI(status.project_folder, status.recent_folders);
+      }
+    }
+
+    async function onProjectSwitched(res) {
+      renderProjectFolderUI(res.project_folder, res.recent_folders);
+      selectedVideos.clear();
+      markedClips.clear();
+      knownVideoNames.clear();
+      activeVideo = '';
+      activeClipName = '';
+      activeTab = 'all';
+      lastRenderedClipsCount = -1;
+      await Promise.all([loadReferences(), loadVideos(true), loadClips()]);
+      knownReferenceSignature = '';
+      await syncProjectInputs();
+      showToast(`Loaded folder: ${folderBasename(res.project_folder)}`);
+    }
+
+    async function syncProjectInputs({ refreshLists = false } = {}) {
+      if (folderInputSyncing) return null;
+      folderInputSyncing = true;
+      try {
+        const data = await api('/api/project/sync-inputs');
+        const incomingVideos = new Set(data.video_ids || []);
+        const videosChanged = incomingVideos.size !== knownVideoNames.size
+          || [...incomingVideos].some(id => !knownVideoNames.has(id));
+        const refsChanged = !!knownReferenceSignature && data.reference_signature !== knownReferenceSignature;
+        knownReferenceSignature = data.reference_signature || '';
+        if (refreshLists || videosChanged) await loadVideos(true);
+        if (refreshLists || refsChanged) await loadReferences();
+        const notices = [];
+        if (data.imported?.voiceovers?.length) notices.push(`voiceover: ${data.imported.voiceovers.join(', ')}`);
+        if (data.imported?.scripts?.length) notices.push(`script: ${data.imported.scripts.join(', ')}`);
+        if (notices.length) showToast(`Project files detected — loaded ${notices.join(' and ')}`);
+        return data;
+      } catch (e) {
+        console.warn('Project folder sync failed:', e.message);
+        return null;
+      } finally {
+        folderInputSyncing = false;
+      }
+    }
+
+    async function finishExtractionWorkflow(jobState) {
+      await loadClips();
+      try {
+        const queueState = await api('/api/queue/state');
+        if (queueState.running) {
+          showToast('The project queue is active. Kataclip AI will align this project and continue with the next folder.');
+          return;
+        }
+      } catch {}
+      const inputs = await syncProjectInputs({ refreshLists: true });
+      if (!inputs) {
+        if (handoffRetryTimer) clearTimeout(handoffRetryTimer);
+        handoffRetryTimer = setTimeout(() => {
+          handoffRetryTimer = null;
+          finishExtractionWorkflow(jobState);
+        }, 1000);
+        return;
+      }
+      if (inputs) {
+        const alreadyQueued = new Set([
+          ...(jobState.initial_video_ids || []),
+          ...(jobState.queued_video_ids || []),
+        ]);
+        const currentIds = inputs.video_ids || [];
+        const missingIds = currentIds.filter(id => !alreadyQueued.has(id));
+        const stableIds = new Set(inputs.stable_video_ids || []);
+        const readyIds = missingIds.filter(id => stableIds.has(id));
+        if (readyIds.length) {
+          try {
+            const cfg = collectConfig();
+            cfg.selected_videos = readyIds;
+            await api('/api/jobs/start', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ config: cfg }),
+            });
+            wasRunning = true;
+            showToast(`Found ${readyIds.length} new video(s). Adding them to the extraction queue before opening the editor...`);
+            pollJob();
+            return;
+          } catch (e) {
+            showToast('Could not queue new videos: ' + e.message);
+            return;
+          }
+        }
+        if (missingIds.length) {
+          showToast('A new video is still being copied. I will queue it as soon as the file is ready...');
+          if (handoffRetryTimer) clearTimeout(handoffRetryTimer);
+          handoffRetryTimer = setTimeout(() => {
+            handoffRetryTimer = null;
+            finishExtractionWorkflow(jobState);
+          }, 2500);
+          return;
+        }
+      }
+      if (inputs?.ready_for_alignment) {
+        showToast('Clipping finished. Opening the editor and aligning your script to the voiceover...');
+        window.location.href = '/editor?autoArrange=1';
+      } else {
+        showToast(`Clipping finished (${jobState.clips_extracted} clip(s)). Add a voiceover and script to the project to continue automatically.`);
+      }
+    }
+
+    // --- Raw Videos ---
+    function setupWorkspaceLayout() {
+      const layout = document.querySelector('.layout');
+      const [inputs, outputs] = layout.querySelectorAll(':scope > .col');
+      const preview = layout.querySelector('.editor-preview');
+      const mediaLibrary = document.createElement('div');
+      mediaLibrary.className = 'media-library';
+      mediaLibrary.setAttribute('aria-label', 'Project media');
+      const inspector = document.createElement('div');
+      inspector.className = 'editor-inspector';
+      inspector.setAttribute('aria-label', 'Extraction controls');
+      const inspectorContent = document.createElement('div');
+      inspectorContent.className = 'inspector-content';
+      const dock = document.createElement('div');
+      dock.className = 'extract-dock';
+      dock.setAttribute('aria-label', 'Extraction actions');
+      const inputCards = Array.from(inputs.children);
+      const outputCards = Array.from(outputs.children);
+      const gallery = outputCards[1];
+      gallery.classList.add('clips-gallery');
+      const clipsResizer = document.createElement('div');
+      clipsResizer.className = 'clips-resizer';
+      clipsResizer.setAttribute('title', 'Drag upward to enlarge the clip tray');
+      gallery.append(clipsResizer);
+      mediaLibrary.append(inputCards[0], inputCards[1]);
+      const runPanel = outputCards[0];
+      const runActions = runPanel.querySelector('.run-bar > div:last-child');
+      while (runActions.firstElementChild) dock.append(runActions.firstElementChild);
+      runActions.remove();
+      inspectorContent.append(inputCards[2], inputCards[3], runPanel);
+      inspector.append(inspectorContent, dock);
+      layout.replaceChildren(mediaLibrary, preview, inspector, gallery);
+      const mediaSplitter = document.createElement('div');
+      mediaSplitter.className = 'panel-splitter media-splitter';
+      mediaSplitter.setAttribute('title', 'Drag to resize Project Media');
+      const inspectorSplitter = document.createElement('div');
+      inspectorSplitter.className = 'panel-splitter inspector-splitter';
+      inspectorSplitter.setAttribute('title', 'Drag to resize controls');
+      layout.append(mediaSplitter, inspectorSplitter);
+      const resizePanel = (side, pointerX) => {
+        const bounds = layout.getBoundingClientRect();
+        const inspectorWidth = inspector.offsetWidth;
+        const mediaWidth = mediaLibrary.offsetWidth;
+        if (side === 'media') {
+          const width = Math.max(210, Math.min(pointerX - bounds.left, bounds.width * 0.32, bounds.width - inspectorWidth - 360));
+          layout.style.setProperty('--media-width', `${width}px`);
+          layout.style.setProperty('--media-split', `${width}px`);
+        } else {
+          const width = Math.max(270, Math.min(bounds.right - pointerX, bounds.width * 0.34, bounds.width - mediaWidth - 360));
+          layout.style.setProperty('--inspector-width', `${width}px`);
+        }
+      };
+      [[mediaSplitter, 'media'], [inspectorSplitter, 'inspector']].forEach(([handle, side]) => {
+        handle.addEventListener('pointerdown', event => {
+          event.preventDefault();
+          handle.classList.add('dragging');
+          handle.setPointerCapture(event.pointerId);
+        });
+        handle.addEventListener('pointermove', event => {
+          if (handle.hasPointerCapture(event.pointerId)) resizePanel(side, event.clientX);
+        });
+        const finishResize = () => handle.classList.remove('dragging');
+        handle.addEventListener('pointerup', finishResize);
+        handle.addEventListener('pointercancel', finishResize);
+      });
+      clipsResizer.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        clipsResizer.classList.add('dragging');
+        clipsResizer.setPointerCapture(event.pointerId);
+      });
+      clipsResizer.addEventListener('pointermove', event => {
+        if (!clipsResizer.hasPointerCapture(event.pointerId)) return;
+        const bounds = layout.getBoundingClientRect();
+        const availableHeight = bounds.height - 34;
+        const trayHeight = Math.max(170, Math.min(availableHeight - 300, bounds.bottom - event.clientY - 12));
+        layout.style.setProperty('--clips-height', `${trayHeight}px`);
+      });
+      const finishTrayResize = () => clipsResizer.classList.remove('dragging');
+      clipsResizer.addEventListener('pointerup', finishTrayResize);
+      clipsResizer.addEventListener('pointercancel', finishTrayResize);
+    }
+
+    async function importVideosNoCopy() {
+      const dz = document.getElementById('vid-drop');
+      if (dz) dz.style.opacity = '0.6';
+      try {
+        const res = await api('/api/videos/import-dialog', { method: 'POST' });
+        if (res.cancelled) return;
+        await loadVideos(true);
+        showToast(`Linked ${res.linked.length} video(s) directly from disk (no copies made)`);
+      } catch (e) {
+        showToast('Could not import videos: ' + e.message);
+      } finally {
+        if (dz) dz.style.opacity = '';
+      }
+    }
+
+    async function refreshVideos() {
+      const btn = document.getElementById('btn-refresh-videos');
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+      try {
+        const before = new Set(knownVideoNames);
+        await loadVideos(true);
+        const added = allVideos.filter(v => !before.has(v.video_id));
+        if (added.length > 0) {
+          showToast(`Loaded ${added.length} newly added video(s)!`);
+        } else {
+          showToast(`Folder up to date (${allVideos.length} video(s))`);
+        }
+      } catch (e) {
+        showToast('Refresh failed: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Refresh'; }
+      }
+    }
+
+    async function loadVideos(forceRefresh = false) {
+      const data = await api(forceRefresh ? '/api/videos?refresh=1' : '/api/videos');
+      const prevKnown = new Set(knownVideoNames);
+      allVideos = data.items;
+      document.getElementById('vid-count').textContent = allVideos.length;
+
+      const existing = new Set(allVideos.map(v => v.video_id));
+      for (const id of Array.from(selectedVideos)) {
+        if (!existing.has(id)) selectedVideos.delete(id);
+      }
+      if (prevKnown.size === 0) {
+        allVideos.forEach(v => selectedVideos.add(v.video_id));
+      } else {
+        allVideos.forEach(v => {
+          if (!prevKnown.has(v.video_id)) selectedVideos.add(v.video_id);
+        });
+      }
+      knownVideoNames = new Set(allVideos.map(v => v.video_id));
+
+      renderVideos();
+      if (!activeClipName) {
+        if (allVideos.length && !allVideos.some(v => v.video_id === activeVideo)) {
+          selectVideo(allVideos[0].video_id);
+        } else if (!allVideos.length) {
+          activeVideo = '';
+          setPreviewPlaceholder();
+        }
+      }
+    }
+
+    function setPreviewPlaceholder() {
+      document.getElementById('preview-stage').innerHTML =
+        '<div class="preview-placeholder"><strong>Preview Monitor</strong>Click any video in Project Media or any extracted clip below to watch it here.</div>';
+    }
+
+    function renderVideos() {
+      const list = document.getElementById('video-list');
+      const card = document.getElementById('project-media-card');
+      if (card) card.classList.toggle('has-videos', allVideos.length > 0);
+      if (!allVideos.length) {
+        list.innerHTML = '';
+        return;
+      }
+      list.innerHTML = allVideos.map(v => {
+        const checked = selectedVideos.has(v.video_id) ? 'checked' : '';
+        const videoUrl = v.preview_url || `/api/videos/preview/${encodeURIComponent(v.video_id)}`;
+        const thumbUrl = v.thumb_url || '';
+        const mediaEl = thumbUrl
+          ? `<img src="${thumbUrl}" alt="${v.filename}" loading="lazy" onerror="this.outerHTML='<video src=\\'${videoUrl}\\' muted preload=\\'metadata\\'></video>'" />`
+          : `<video src="${videoUrl}" muted preload="metadata"></video>`;
+        const linkedTag = v.source_kind === 'linked'
+          ? `<span class="linked-tag" title="Original path: ${v.path}">Linked</span>`
+          : '';
+        return `
+          <div class="video-card ${activeVideo === v.video_id && !activeClipName ? 'active' : ''}" onclick="selectVideo('${v.video_id}')" title="${v.path}">
+            <input type="checkbox" ${checked} aria-label="Include ${v.filename}" onclick="event.stopPropagation()" onchange="toggleVideo('${v.video_id}', this.checked)" />
+            <button class="sm danger delete-video" onclick="event.stopPropagation();deleteVideo('${v.video_id}')" title="Remove from project (keeps original file on disk)">&times;</button>
+            ${linkedTag}
+            <div class="video-card-preview">${mediaEl}</div>
+            <div class="video-card-info">
+              <span class="video-card-name">${v.filename}</span>
+              <span class="video-card-meta">${fmtTime(v.duration)} · ${v.width || '—'}×${v.height || '—'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectVideo(videoId) {
+      const video = allVideos.find(v => v.video_id === videoId || v.filename === videoId);
+      if (!video) return;
+      activeVideo = video.video_id;
+      activeClipName = '';
+      renderVideos();
+      renderClips();
+      const stage = document.getElementById('preview-stage');
+      stage.innerHTML = `<video src="${video.preview_url}" controls playsinline preload="metadata"></video>`;
+    }
+
+    function previewClipInMonitor(encodedName) {
+      const name = decodeURIComponent(encodedName);
+      const clip = allClips.find(c => c.filename === name);
+      if (!clip) return;
+      activeClipName = name;
+      renderVideos();
+      renderClips();
+      const stage = document.getElementById('preview-stage');
+      stage.innerHTML = `<video src="${clip.video_url}" controls autoplay playsinline></video>`;
+    }
+
+    function toggleVideo(videoId, isChecked) {
+      if (isChecked) selectedVideos.add(videoId);
+      else selectedVideos.delete(videoId);
+    }
+
+    async function deleteVideo(videoId) {
+      await api(`/api/videos/${encodeURIComponent(videoId)}`, { method: 'DELETE' });
+      selectedVideos.delete(videoId);
+      knownVideoNames.delete(videoId);
+      if (activeVideo === videoId) activeVideo = '';
+      showToast('Removed from project (original file kept on disk)');
+      await loadVideos(true);
+    }
+
+    function wireDropzone(dropId, inputId, endpoint, onDone) {
+      const dz = document.getElementById(dropId);
+      const inp = document.getElementById(inputId);
+      inp.addEventListener('change', () => { uploadFiles(inp.files, endpoint, onDone); inp.value = ''; });
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('dragover');
+        uploadFiles(e.dataTransfer.files, endpoint, onDone);
+      });
+    }
+    wireDropzone('ref-photos-card', 'ref-input', '/api/references/upload', loadReferences);
+
+    // Support drag-and-drop anywhere on the Project Media card (even when placeholder dropzone is hidden)
+    (() => {
+      const card = document.getElementById('project-media-card');
+      if (!card) return;
+      card.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.add('dragover');
+      });
+      card.addEventListener('dragleave', e => {
+        if (!card.contains(e.relatedTarget)) card.classList.remove('dragover');
+      });
+      card.addEventListener('drop', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          uploadFiles(e.dataTransfer.files, '/api/videos/upload', () => loadVideos(true));
+        }
+      });
+      window.addEventListener('dragover', e => e.preventDefault());
+      window.addEventListener('drop', e => e.preventDefault());
+    })();
+
+    // --- Job Execution ---
+    async function startExtraction() {
+      const cfg = collectConfig();
+      if (allVideos.length > 0 && selectedVideos.size === 0) {
+        showToast('Select at least one video to process.');
+        return;
+      }
+      try {
+        await api('/api/jobs/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ config: cfg }),
+        });
+        wasRunning = true;
+        pollJob();
+      } catch (e) {
+        showToast('Could not start: ' + e.message);
+      }
+    }
+
+    async function cancelExtraction() {
+      await api('/api/jobs/cancel', { method: 'POST' });
+      showToast('Cancelling extraction...');
+    }
+
+    function renderJobState(j) {
+      const startBtn = document.getElementById('btn-start');
+      const cancelBtn = document.getElementById('btn-cancel');
+      const loadBtn = document.getElementById('btn-load-folder');
+      const mediaLoadBtn = document.getElementById('btn-media-load-folder');
+      const recentSel = document.getElementById('recent-folders-select');
+      const bgNote = document.getElementById('bg-safe-note');
+      const dot = document.getElementById('job-dot');
+      const pillText = document.getElementById('job-pill-text');
+      const fill = document.getElementById('progress-fill');
+      const msg = document.getElementById('progress-msg');
+      const stats = document.getElementById('progress-stats');
+      const logBox = document.getElementById('log-box');
+
+      startBtn.disabled = j.running;
+      if (loadBtn) loadBtn.disabled = j.running;
+      if (mediaLoadBtn) mediaLoadBtn.disabled = j.running;
+      if (recentSel) recentSel.disabled = j.running;
+      if (bgNote) bgNote.style.display = j.running ? 'block' : 'none';
+      cancelBtn.style.display = j.running ? 'inline-block' : 'none';
+      fill.style.width = `${Math.min(100, Math.max(0, j.percent || 0))}%`;
+      msg.textContent = j.message || 'Ready';
+      stats.textContent = `${Math.round(j.percent || 0)}% · ${j.clips_extracted} clip(s) · ${j.elapsed_sec}s`;
+
+      dot.className = 'dot ' + (j.running ? 'run' : j.stage === 'error' ? 'err' : j.stage === 'done' ? 'ok' : '');
+      pillText.textContent = j.running ? `Running (${Math.round(j.percent)}%)` : (j.stage === 'idle' ? 'Idle' : j.stage);
+
+      if (j.logs && j.logs.length) {
+        logBox.innerHTML = j.logs.map(l => `<div class="log-line ${l.level}">[${l.ts}] ${l.text}</div>`).join('');
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      if (wasRunning && !j.running) {
+        wasRunning = false;
+        lastRenderedClipsCount = j.clips_extracted;
+        if (j.stage === 'done') finishExtractionWorkflow(j);
+        else if (j.stage === 'error') showToast('Error: ' + j.error);
+        else loadClips();
+      }
+    }
+
+    async function pollJob() {
+      try {
+        const j = await api('/api/jobs/status');
+        renderJobState(j);
+        if (j.running && j.clips_extracted > 0 && j.clips_extracted !== lastRenderedClipsCount) {
+          lastRenderedClipsCount = j.clips_extracted;
+          loadClips();
+        }
+      } catch {}
+    }
+
+    // --- Extracted Clips & Category Tabs ---
+    async function loadClips() {
+      const data = await api('/api/clips');
+      allClips = data.items;
+      const validNames = new Set(allClips.map(c => c.filename));
+      for (const name of Array.from(markedClips)) {
+        if (!validNames.has(name)) markedClips.delete(name);
+      }
+      renderTabs();
+      renderClips();
+    }
+
+    function getFilteredClips() {
+      return activeTab === 'all'
+        ? allClips
+        : allClips.filter(c => (c.category || 'solo') === activeTab);
+    }
+
+    function getMarkedInTab() {
+      return getFilteredClips().filter(c => markedClips.has(c.filename)).map(c => c.filename);
+    }
+
+    function updateClipBlurToolbar() {
+      const filtered = getFilteredClips();
+      const markedInTab = getMarkedInTab();
+      const n = markedInTab.length;
+      const markBtn = document.getElementById('btn-mark-clips');
+      if (markBtn) {
+        if (n > 0 && n === filtered.length) markBtn.textContent = `Unmark All (${n})`;
+        else if (n > 0) markBtn.textContent = `Marked (${n})`;
+        else markBtn.textContent = 'Mark All';
+      }
+      const suffix = n > 0 ? ` (${n})` : '';
+      const bLogos = document.getElementById('btn-blur-logos');
+      const uLogos = document.getElementById('btn-unblur-logos');
+      const bSubs = document.getElementById('btn-blur-subs');
+      const uSubs = document.getElementById('btn-unblur-subs');
+      if (bLogos && !bLogos.disabled) bLogos.textContent = `Blur Logos${suffix}`;
+      if (uLogos && !uLogos.disabled) uLogos.textContent = `Unblur Logos${suffix}`;
+      if (bSubs && !bSubs.disabled) bSubs.textContent = `Blur Subs${suffix}`;
+      if (uSubs && !uSubs.disabled) uSubs.textContent = `Unblur Subs${suffix}`;
+    }
+
+    function toggleMarkClip(encodedName, isChecked) {
+      const name = decodeURIComponent(encodedName);
+      if (isChecked) markedClips.add(name);
+      else markedClips.delete(name);
+      renderClips();
+    }
+
+    function toggleMarkAllClips() {
+      const filtered = getFilteredClips();
+      if (!filtered.length) return;
+      const markedInTab = getMarkedInTab();
+      if (markedInTab.length > 0) {
+        filtered.forEach(c => markedClips.delete(c.filename));
+      } else {
+        filtered.forEach(c => markedClips.add(c.filename));
+      }
+      renderClips();
+    }
+
+    function renderTabs() {
+      const counts = { all: allClips.length };
+      const labels = { all: 'All', solo: 'Solo Person' };
+      for (const c of allClips) {
+        const cat = c.category || 'solo';
+        counts[cat] = (counts[cat] || 0) + 1;
+        labels[cat] = c.category_label || cat;
+      }
+      const order = ['all', 'solo', ...Object.keys(counts).filter(k => k !== 'all' && k !== 'solo')];
+      if (!counts[activeTab]) activeTab = 'all';
+
+      const wrap = document.getElementById('clip-tabs');
+      wrap.innerHTML = order
+        .filter(k => k === 'all' || counts[k] > 0)
+        .map(k => `<button type="button" class="tab-btn ${activeTab === k ? 'active' : ''}" aria-pressed="${activeTab === k}" onclick="setTab('${k}')"><span>${labels[k]}</span><span class="tab-count">${counts[k] || 0}</span></button>`)
+        .join('');
+    }
+
+    function setTab(cat) {
+      activeTab = cat;
+      renderTabs();
+      renderClips();
+    }
+
+    function renderClips() {
+      const container = document.getElementById('clips-container');
+      const filtered = getFilteredClips();
+      updateClipBlurToolbar();
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            No extracted clips yet.<br/>
+            Add target photos / enable B-Roll topics (Private Jets, Luxury Cars, etc.), drop videos into <code>raw_videos/</code>, and click <strong>Extract Clips</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      const sortBy = document.getElementById('clip-sort').value;
+      const items = [...filtered];
+      if (sortBy === 'quality') items.sort((a, b) => (b.quality_score || 0) - (a.quality_score || 0));
+      else if (sortBy === 'similarity') items.sort((a, b) => (b.avg_similarity || 0) - (a.avg_similarity || 0));
+      else if (sortBy === 'duration') items.sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0));
+
+      container.innerHTML = `<div class="clips-grid">${items.map(c => {
+        const mediaHtml = c.thumb_url
+          ? `<img src="${c.thumb_url}" alt="${c.filename}" loading="lazy" />
+             <div class="play-overlay"><div class="play-circle">&#9654;</div></div>`
+          : `<video src="${c.video_url}" muted preload="metadata"></video>
+             <div class="play-overlay"><div class="play-circle">&#9654;</div></div>`;
+        const encClip = encodeURIComponent(c.filename);
+        const isMarked = markedClips.has(c.filename);
+        const blurTags = [
+          c.logo_blurred ? '<span class="clip-blur-tag">Logo Blur</span>' : '',
+          c.subtitle_blurred ? '<span class="clip-blur-tag">Subs Blur</span>' : '',
+        ].filter(Boolean).join('');
+        return `
+          <div class="clip-card ${activeClipName === c.filename ? 'active' : ''} ${isMarked ? 'marked' : ''}">
+            <div class="clip-media" onclick="previewClipInMonitor('${encClip}')" title="Preview in monitor">
+              <input type="checkbox" class="clip-mark-check" ${isMarked ? 'checked' : ''} aria-label="Mark ${c.filename}" onclick="event.stopPropagation()" onchange="toggleMarkClip('${encClip}', this.checked)" title="Mark clip for Blur/Unblur" />
+              ${mediaHtml}
+              ${blurTags ? `<div class="clip-blur-tags">${blurTags}</div>` : ''}
+              <span class="dur-tag">${(c.duration_sec || 0).toFixed(1)}s</span>
+            </div>
+            <div class="clip-body">
+              <div class="clip-title" title="${c.relative_path || c.filename}">${c.filename}</div>
+              <div class="clip-actions">
+                <a href="${c.video_url}" download="${c.filename}" style="font-size:12px;color:#75f0e2;text-decoration:none;">Download</a>
+                <button class="sm danger" onclick="deleteClip('${encClip}')">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}</div>`;
+    }
+
+    function playInline(container, videoUrl) {
+      if (container.querySelector('video[controls]')) return;
+      container.innerHTML = `<video src="${videoUrl}" controls autoplay playsinline style="width:100%;height:100%;object-fit:contain;background:#000;"></video>`;
+    }
+
+    async function deleteClip(encodedName) {
+      const name = decodeURIComponent(encodedName);
+      await api(`/api/clips/${encodedName}`, { method: 'DELETE' });
+      if (activeClipName === name) {
+        activeClipName = '';
+        setPreviewPlaceholder();
+      }
+      showToast('Clip removed');
+      await loadClips();
+    }
+
+    async function curateClipsNow() {
+      const btn = document.getElementById('btn-curate');
+      const maxN = parseInt(document.getElementById('cfg-max_clips_per_setup').value, 10);
+      const maxSrc = parseInt(document.getElementById('cfg-max_clips_per_source').value, 10);
+      const simTh = parseFloat(document.getElementById('cfg-setup_similarity_threshold').value);
+      const removeStills = document.getElementById('cfg-skip_still_images').checked;
+      const scope = activeTab === 'all' ? 'all extracted clips' : `clips in "${activeTab}"`;
+      const srcDesc = maxSrc > 0 ? `best ${maxSrc} per source video` : `top ${maxN} per setup`;
+      if (!confirm(`Keep ${srcDesc}${removeStills ? ' and remove still-image slideshows' : ''} across ${scope}?`)) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Curating...'; }
+      try {
+        const res = await api('/api/clips/curate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: activeTab,
+            max_clips_per_setup: maxN,
+            max_clips_per_source: maxSrc,
+            setup_similarity_threshold: simTh,
+            remove_still_images: removeStills,
+          }),
+        });
+        await loadClips();
+        const stillMsg = res.still_images_removed ? ` (${res.still_images_removed} still-image clip(s) removed)` : '';
+        showToast(`Kept ${res.kept} best clip(s) — removed ${res.removed} total${stillMsg}`);
+      } catch (e) {
+        showToast('Curation error: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Keep Best'; }
+      }
+    }
+
+    async function runClipBlur(target, action) {
+      const filtered = getFilteredClips();
+      if (!filtered.length) {
+        showToast('No clips in this tab.');
+        return;
+      }
+      const marked = getMarkedInTab();
+      const targetLabel = target === 'logos' ? 'logos' : 'subtitles';
+      const verb = action === 'blur' ? 'Blur' : 'Unblur';
+      const scopeDesc = marked.length > 0
+        ? `${marked.length} marked clip(s)`
+        : (activeTab === 'all' ? `all ${filtered.length} clip(s)` : `all ${filtered.length} clip(s) in "${activeTab}"`);
+
+      if (marked.length === 0) {
+        const extra = action === 'blur'
+          ? `\n(Clips without ${targetLabel} stay untouched; originals are backed up for Unblur.)`
+          : '\n(Restores untouched original pixels for this blur type.)';
+        if (!confirm(`${verb} ${targetLabel} on ${scopeDesc}?${extra}`)) return;
+      }
+
+      const btnIds = ['btn-blur-logos', 'btn-unblur-logos', 'btn-blur-subs', 'btn-unblur-subs'];
+      const activeBtnId = target === 'logos'
+        ? (action === 'blur' ? 'btn-blur-logos' : 'btn-unblur-logos')
+        : (action === 'blur' ? 'btn-blur-subs' : 'btn-unblur-subs');
+      btnIds.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
+      const activeBtn = document.getElementById(activeBtnId);
+      if (activeBtn) activeBtn.textContent = action === 'blur' ? 'Scanning...' : 'Restoring...';
+
+      try {
+        const payload = { target, action, category: activeTab };
+        if (marked.length > 0) payload.filenames = marked;
+        const res = await api('/api/clips/blur', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        await loadClips();
+        if (activeClipName) previewClipInMonitor(encodeURIComponent(activeClipName));
+        if (action === 'blur') {
+          showToast(
+            `${verb} ${targetLabel}: updated ${res.updated} clip(s), ${res.skipped_clean} clean untouched` +
+            (res.already_in_state ? `, ${res.already_in_state} already blurred` : '')
+          );
+        } else {
+          showToast(`${verb} ${targetLabel}: restored ${res.updated} clip(s)`);
+        }
+      } catch (e) {
+        showToast(`${verb} ${targetLabel} error: ` + e.message);
+      } finally {
+        btnIds.forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
+        updateClipBlurToolbar();
+      }
+    }
+
+    async function clearClips() {
+      const label = activeTab === 'all' ? 'ALL extracted clips (solo + B-roll)' : `all "${activeTab}" clips`;
+      if (!confirm(`Delete ${label}?`)) return;
+      const url = activeTab === 'all' ? '/api/clips/clear' : `/api/clips/clear?category=${encodeURIComponent(activeTab)}`;
+      await api(url, { method: 'POST' });
+      activeClipName = '';
+      showToast('Cleared clips');
+      await loadClips();
+    }
+
+    // Boot
+    async function init() {
+      setupWorkspaceLayout();
+      try {
+        const [status, cfg, presetRes] = await Promise.all([
+          api('/api/status'),
+          api('/api/config'),
+          api('/api/broll/presets'),
+        ]);
+        presets = presetRes.presets || [];
+        applyConfig(cfg);
+        renderProjectFolderUI(status.project_folder, status.recent_folders);
+        const ffDot = document.getElementById('ffmpeg-dot');
+        ffDot.className = 'dot ' + (status.ffmpeg_available ? 'ok' : 'err');
+        if (status.job) {
+          wasRunning = status.job.running;
+          lastRenderedClipsCount = status.job.clips_extracted || 0;
+          renderJobState(status.job);
+        }
+        await Promise.all([loadReferences(), loadVideos(), loadClips()]);
+        await syncProjectInputs({ refreshLists: true });
+      } catch (e) {
+        const pathEl = document.getElementById('active-folder-path');
+        if (pathEl) pathEl.textContent = 'Server connection error — restart Kataclip AI';
+        showToast('Init error: ' + e.message);
+      }
+      pollTimer = setInterval(pollJob, 1500);
+      folderInputTimer = setInterval(() => syncProjectInputs(), 3000);
+    }
+
+    function toggleGlobalSidebar() {
+      const collapsed = document.body.classList.toggle('sidebar-collapsed');
+      const toggle = document.querySelector('.sidebar-toggle');
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      toggle.setAttribute('aria-label', collapsed ? 'Expand navigation sidebar' : 'Collapse navigation sidebar');
+      toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+      toggle.textContent = collapsed ? '›' : '‹';
+    }
+
+    init();
+  </script>
+</body>
+</html>

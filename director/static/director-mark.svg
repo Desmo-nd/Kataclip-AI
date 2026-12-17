@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Kataclip AI video cut mark</title>
+  <defs>
+    <linearGradient id="back" x1="14" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#182a35"/>
+      <stop offset="1" stop-color="#10171e"/>
+    </linearGradient>
+    <linearGradient id="film" x1="27" y1="85" x2="101" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22dfc4"/>
+      <stop offset="1" stop-color="#49a0ff"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="29" y1="104" x2="80" y2="50" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e7fffc"/>
+      <stop offset="1" stop-color="#7be8df"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#back)"/>
+  <g transform="rotate(-42 64 64)">
+    <rect x="22" y="48" width="43" height="34" rx="7" fill="url(#film)"/>
+    <rect x="63" y="48" width="43" height="34" rx="7" fill="url(#film)"/>
+    <path d="M65 48v34" stroke="#101b22" stroke-width="3" stroke-dasharray="3 4"/>
+    <rect x="28" y="53" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="39" y="53" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="50" y="53" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="28" y="73" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="39" y="73" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="50" y="73" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="72" y="53" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="83" y="53" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="94" y="53" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="72" y="73" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="83" y="73" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="94" y="73" width="5" height="4" rx="1" fill="#10232a"/>
+    <rect x="34" y="61" width="22" height="12" rx="2" fill="#10242b" opacity=".8"/>
+    <rect x="78" y="61" width="22" height="12" rx="2" fill="#10242b" opacity=".8"/>
+  </g>
+  <g fill="none" stroke="url(#steel)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="30" cy="91" r="10" stroke-width="5"/>
+    <circle cx="43" cy="103" r="9" stroke-width="5"/>
+    <path d="M37 84 72 50M49 96 78 79" stroke-width="5"/>
+    <circle cx="43" cy="90" r="4" fill="#20ddc4" stroke="none"/>
+  </g>
+</svg>
